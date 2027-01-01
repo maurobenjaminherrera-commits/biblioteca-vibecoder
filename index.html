@@ -74,7 +74,7 @@
       <div id="emptyState" class="empty-state hidden">
         <div class="empty-icon">📂</div>
         <h3>No se encontraron apps con estos filtros</h3>
-        <p>Prueba limpiar la búsqueda o agrega una nueva carpeta en <code>microapps/</code> o <code>apps personales/</code> y pulsa <strong>Escanear carpetas</strong>.</p>
+        <p>Prueba limpiar la búsqueda o cambiar los filtros seleccionados.</p>
         <button id="btnClearFilters" class="btn btn-secondary">Limpiar filtros</button>
       </div>
     </main>
@@ -127,13 +127,11 @@
           <div class="modal-body detail-body">
             <div class="detail-meta-row">
               <div id="detailTags" class="card-tags"></div>
-              <div id="detailPath" class="mono muted-path"></div>
             </div>
 
             <div class="readme-box">
               <div class="readme-header">
                 <span class="mono">README.md</span>
-                <span id="readmePathLabel" class="muted-small mono"></span>
               </div>
               <article id="readmeContent" class="markdown-body">
                 Cargando documentación...
@@ -144,7 +142,6 @@
               <div class="prompt-header">
                 <div class="prompt-header-title">
                   <span>💬 Prompt original</span>
-                  <span id="promptPathLabel" class="muted-small mono"></span>
                 </div>
                 <button id="btnCopyPrompt" type="button" class="btn btn-secondary btn-sm">Copiar prompt</button>
               </div>

@@ -55,11 +55,8 @@
     previewUrlLabel: document.getElementById('previewUrlLabel'),
     btnClosePreview: document.getElementById('btnClosePreview'),
     detailTags: document.getElementById('detailTags'),
-    detailPath: document.getElementById('detailPath'),
-    readmePathLabel: document.getElementById('readmePathLabel'),
     readmeContent: document.getElementById('readmeContent'),
     promptBox: document.getElementById('promptBox'),
-    promptPathLabel: document.getElementById('promptPathLabel'),
     promptContent: document.getElementById('promptContent'),
     btnCopyPrompt: document.getElementById('btnCopyPrompt'),
 
@@ -526,7 +523,6 @@
     el.detailTitle.textContent = app.name;
     el.detailDesc.textContent = app.description || '';
     el.detailTags.innerHTML = (app.tags || []).map(t => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join('');
-    el.detailPath.textContent = app.folder || '';
 
     // Version cards sidebar
     const versions = app.versions || [];
@@ -542,13 +538,11 @@
     el.detailModal.classList.remove('hidden');
 
     // Load README.md
-    el.readmePathLabel.textContent = app.readme || 'Sin readme.md';
-    el.readmeContent.innerHTML = '<p class="muted-small">Cargando readme.md...</p>';
+    el.readmeContent.innerHTML = '<p class="muted-small">Cargando documentación...</p>';
 
     // Reset & load prompt.txt (only shown if present and non-empty)
     el.promptBox.classList.add('hidden');
     el.promptContent.textContent = '';
-    el.promptPathLabel.textContent = '';
 
     const loadReadme = (async () => {
       if (app.readme) {
@@ -558,10 +552,10 @@
           const text = await res.text();
           el.readmeContent.innerHTML = renderMarkdown(text);
         } catch {
-          el.readmeContent.innerHTML = `<p class="muted-small">No se pudo cargar <code>${escapeHtml(app.readme)}</code>. Asegúrate de abrir la biblioteca con <code>iniciar.bat</code> o un servidor local.</p>`;
+          el.readmeContent.innerHTML = '<p class="muted-small">No se pudo cargar el archivo README de esta app.</p>';
         }
       } else {
-        el.readmeContent.innerHTML = `<p class="muted-small">Esta app todavía no tiene un archivo <code>readme.md</code> en su carpeta <code>${escapeHtml(app.folder || '')}</code>. Crea un <code>readme.md</code> ahí para mostrar la historia y notas de este proyecto.</p>`;
+        el.readmeContent.innerHTML = '<p class="muted-small">Esta app todavía no tiene documentación disponible.</p>';
       }
     })();
 
@@ -572,7 +566,6 @@
         if (!res.ok) return;
         const text = await res.text();
         if (!text.trim()) return;
-        el.promptPathLabel.textContent = app.prompt;
         el.promptContent.textContent = text.trim();
         el.promptBox.classList.remove('hidden');
       } catch {
@@ -621,7 +614,7 @@
     const url = safeUrl(v.path);
     el.selectedVersionLabel.textContent = `${v.version} · ${v.file}`;
     el.btnOpenVersion.href = url;
-    el.previewUrlLabel.textContent = v.path;
+    el.previewUrlLabel.textContent = `${app.name} · ${v.version}`;
     if (!el.previewContainer.classList.contains('hidden')) {
       el.previewFrame.src = url;
     }
