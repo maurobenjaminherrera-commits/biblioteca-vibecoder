@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Digital: Iluminación Automática</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #060913;
+            --bg-panel: #0d1326;
+            --border-panel: #1e3a8a;
+            --text-main: #94a3b8;
+            --text-bright: #f8fafc;
+            --accent-blue: #3b82f6;
+            --accent-yellow: #eab308;
+            --accent-yellow-glow: rgba(234, 179, 8, 0.5);
+            --accent-blue-glow: rgba(59, 130, 246, 0.4);
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-panel);
+        }
+
+        .header h1 {
+            color: var(--accent-blue);
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .header svg {
+            width: 32px;
+            height: 32px;
+            color: var(--accent-yellow);
+            filter: drop-shadow(0 0 8px var(--accent-yellow-glow));
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-panel);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+            opacity: 0.3;
+        }
+
+        .panel-title {
+            color: var(--accent-blue);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .span-4 { grid-column: span 4; }
+        .span-6 { grid-column: span 6; }
+        .span-8 { grid-column: span 8; }
+        .span-12 { grid-column: span 12; }
+
+        @media (max-width: 1024px) {
+            .span-4, .span-6, .span-8 { grid-column: span 6; }
+        }
+        @media (max-width: 768px) {
+            .span-4, .span-6, .span-8 { grid-column: span 12; }
+        }
+
+        h2, h3 { color: var(--text-bright); margin-bottom: 0.5rem; }
+        p { margin-bottom: 1rem; font-size: 0.95rem; }
+        
+        .styled-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .styled-table th {
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-panel);
+        }
+
+        .styled-table td {
+            padding: 0.75rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(30, 58, 138, 0.3);
+            color: var(--text-bright);
+        }
+
+        .truth-table { font-family: 'JetBrains Mono', monospace; }
+        .truth-table th.highlight-col { color: var(--accent-yellow); }
+        .truth-table tr.active-row {
+            background-color: rgba(234, 179, 8, 0.1);
+        }
+        .truth-table tr.active-row td {
+            color: var(--accent-yellow);
+            text-shadow: 0 0 8px var(--accent-yellow-glow);
+            font-weight: 700;
+        }
+
+        .expression-box {
+            background-color: rgba(6, 9, 19, 0.8);
+            border: 1px dashed var(--border-panel);
+            border-radius: 8px;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            text-align: center;
+            color: var(--text-bright);
+        }
+
+        .expr-var { color: var(--accent-blue); }
+        .expr-op { color: var(--text-main); }
+        .expr-out { color: var(--accent-yellow); font-weight: bold; text-shadow: 0 0 8px var(--accent-yellow-glow); }
+
+        .diagram-container {
+            flex-grow: 1;
+            background-image: radial-gradient(circle, #1e3a8a 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #080c17;
+            border-radius: 8px;
+            border: 1px solid rgba(30, 58, 138, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            min-height: 250px;
+        }
+
+        .gate-path {
+            fill: none;
+            stroke: var(--accent-blue);
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 4px var(--accent-blue-glow));
+        }
+
+        .wire {
+            fill: none;
+            stroke: #475569;
+            stroke-width: 2;
+        }
+
+        .wire-active {
+            stroke: var(--accent-yellow);
+            filter: drop-shadow(0 0 4px var(--accent-yellow-glow));
+        }
+
+        .node-text {
+            fill: var(--text-bright);
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .logic-icon {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-yellow);
+            box-shadow: 0 0 8px var(--accent-yellow-glow);
+            margin-right: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            margin-bottom: 0.5rem;
+        }
+        
+        .output-indicator {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            border: 1px solid rgba(234, 179, 8, 0.3);
+            border-radius: 8px;
+            background: rgba(234, 179, 8, 0.05);
+        }
+        
+        .output-indicator svg {
+            width: 48px;
+            height: 48px;
+            color: var(--accent-yellow);
+            filter: drop-shadow(0 0 12px var(--accent-yellow-glow));
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: rgba(30, 58, 138, 0.1);
+            border: 1px solid rgba(30, 58, 138, 0.3);
+            border-radius: 8px;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-bright);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .toggle-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--accent-blue);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #334155;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-yellow);
+            box-shadow: 0 0 8px var(--accent-yellow-glow);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        .output-active {
+            color: var(--accent-yellow) !important;
+            filter: drop-shadow(0 0 16px var(--accent-yellow-glow)) !important;
+        }
+
+        .output-inactive {
+            color: #475569 !important;
+            filter: none !important;
+        }
+        
+        .bg-active {
+            background: rgba(234, 179, 8, 0.1) !important;
+            border-color: rgba(234, 179, 8, 0.5) !important;
+        }
+
+        .bg-inactive {
+            background: rgba(71, 85, 105, 0.1) !important;
+            border-color: rgba(71, 85, 105, 0.3) !important;
+        }
+
+        .wire-off {
+            stroke: #475569 !important;
+            filter: none !important;
+        }
+
+        .node-off {
+            fill: #475569 !important;
+            filter: none !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.3 1.5 1.5 2.5"></path>
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+        </svg>
+        <h1>Sistema Digital: Iluminación Automática</h1>
+    </header>
+
+    <main class="dashboard">
+
+        <div class="panel span-4">
+            <div class="panel-title">1. Entradas (Simulador)</div>
+            
+            <div class="toggle-container">
+                <div class="toggle-label">
+                    <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20v-6M6 20V10M18 20V4"></path>
+                    </svg>
+                    Movimiento (M)
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="input-m" onchange="updateSystem()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-container">
+                <div class="toggle-label">
+                    <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    Oscuridad (O)
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="input-o" onchange="updateSystem()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-container">
+                <div class="toggle-label">
+                    <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="5" width="14" height="14" rx="2" ry="2"></rect>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    Interruptor (I)
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="input-i" onchange="updateSystem()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="panel-title" style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Expresión Booleana</div>
+            <div class="expression-box" style="padding: 1rem; font-size: 0.9rem;">
+                <span class="expr-out" id="text-out">L</span> = 
+                <span class="expr-var" id="text-i">I</span> <span class="expr-op">+</span> 
+                (<span class="expr-var" id="text-m">M</span> <span class="expr-op">•</span> <span class="expr-var" id="text-o">O</span>)
+            </div>
+        </div>
+
+        <div class="panel span-5">
+            <div class="panel-title">2. Simulación de Compuertas</div>
+            <div class="diagram-container">
+                <svg width="100%" height="220" viewBox="0 0 500 220" id="logic-diagram">
+                    <defs>
+                        <filter id="glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="3" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                        <filter id="glow-yellow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="3" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- Input Nodes -->
+                    <circle cx="80" cy="50" r="4" fill="#3b82f6" id="node-m" class="node-off"/>
+                    <text x="70" y="54" class="node-text" text-anchor="end">MOVIMIENTO</text>
+                    
+                    <circle cx="80" cy="90" r="4" fill="#3b82f6" id="node-o" class="node-off"/>
+                    <text x="70" y="94" class="node-text" text-anchor="end">OSCURIDAD</text>
+
+                    <circle cx="80" cy="170" r="4" fill="#3b82f6" id="node-i" class="node-off"/>
+                    <text x="70" y="174" class="node-text" text-anchor="end">INTERRUPTOR</text>
+
+                    <!-- Wires to AND -->
+                    <path d="M 80,50 L 170,50 L 170,60 L 190,60" class="wire wire-off" id="wire-m" />
+                    <path d="M 80,90 L 170,90 L 170,80 L 190,80" class="wire wire-off" id="wire-o" />
+
+                    <!-- AND Gate -->
+                    <g transform="translate(190, 50)">
+                        <path d="M 0,0 L 25,0 A 20,20 0 0,1 25,40 L 0,40 Z" class="gate-path" id="gate-and" />
+                        <text x="12" y="24" class="node-text" fill="#fff" style="font-size: 11px;">AND</text>
+                    </g>
+
+                    <!-- Wire from AND to OR -->
+                    <path d="M 235,70 L 280,70 L 280,100 L 310,100" class="wire wire-off" id="wire-and-out" />
+
+                    <!-- Wire from INTERRUPTOR to OR -->
+                    <path d="M 80,170 L 280,170 L 280,120 L 310,120" class="wire wire-off" id="wire-i" />
+
+                    <!-- OR Gate -->
+                    <g transform="translate(310, 90)">
+                        <path d="M 0,-10 Q 15,15 0,40 Q 30,40 50,15 Q 30,-10 0,-10 Z" class="gate-path" id="gate-or" />
+                        <text x="15" y="19" class="node-text" fill="#fff" style="font-size: 11px;">OR</text>
+                    </g>
+
+                    <!-- Output Wire -->
+                    <path d="M 360,105 L 410,105" class="wire wire-off" id="wire-out" />
+                    
+                    <!-- Output Node -->
+                    <circle cx="415" cy="105" r="5" fill="#eab308" id="node-out" class="node-off"/>
+                    <text x="430" y="100" class="node-text" fill="#eab308" style="font-size: 12px;" id="text-out-1">LUZ</text>
+                    <text x="430" y="115" class="node-text" fill="#eab308" style="font-size: 12px;" id="text-out-2">APAGADA</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="panel span-3">
+            <div class="panel-title">3. Salida</div>
+            <div class="output-indicator bg-inactive" id="output-box" style="height: 100%;">
+                <svg id="output-icon" class="output-inactive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path><path d="M12 20v2"></path>
+                    <path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path>
+                    <path d="M2 12h2"></path><path d="M20 12h2"></path>
+                    <path d="M6.34 17.66l-1.41 1.41"></path><path d="M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <div id="output-text" class="output-inactive" style="font-weight: bold; letter-spacing: 1px; margin-top: 1rem; text-align: center;">
+                    LUZ APAGADA<br>
+                    <span style="font-size: 0.8rem; font-weight: normal;" id="output-status">El sistema está inactivo</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel span-7">
+            <div class="panel-title">4. Tabla de Verdad</div>
+            <div style="overflow-x: auto;">
+                <table class="styled-table truth-table" id="truth-table">
+                    <thead>
+                        <tr>
+                            <th>Interruptor (I)</th>
+                            <th>Movimiento (M)</th>
+                            <th>Oscuridad (O)</th>
+                            <th class="highlight-col">Luz (Salida)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr id="row-000"><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                        <tr id="row-001"><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+                        <tr id="row-010"><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+                        <tr id="row-011"><td>0</td><td>1</td><td>1</td><td class="expr-out" style="text-shadow: none;">1</td></tr>
+                        <tr id="row-100"><td>1</td><td>0</td><td>0</td><td class="expr-out" style="text-shadow: none;">1</td></tr>
+                        <tr id="row-101"><td>1</td><td>0</td><td>1</td><td class="expr-out" style="text-shadow: none;">1</td></tr>
+                        <tr id="row-110"><td>1</td><td>1</td><td>0</td><td class="expr-out" style="text-shadow: none;">1</td></tr>
+                        <tr id="row-111"><td>1</td><td>1</td><td>1</td><td class="expr-out" style="text-shadow: none;">1</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel span-5">
+            <div class="panel-title">¿CÓMO FUNCIONA?</div>
+            <div style="display: flex; flex-direction: column; justify-content: center; height: 100%;">
+                <p>Si el sistema tiene el <strong>Interruptor manual (1)</strong> activado, o si se detecta <strong>Movimiento (1)</strong> y hay <strong>Oscuridad (1)</strong> simultáneamente, la <strong>Luz se enciende (1)</strong>.</p>
+                <div style="margin-top: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent-blue); font-size: 0.85rem;">
+                    <strong>Ahorro Energético:</strong> La compuerta AND asegura que el movimiento solo encienda la luz de noche.<br><br>
+                    <strong>Control Total:</strong> La compuerta OR garantiza que el interruptor siempre tenga prioridad.
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function updateSystem() {
+            // Get input values
+            const m = document.getElementById('input-m').checked;
+            const o = document.getElementById('input-o').checked;
+            const i = document.getElementById('input-i').checked;
+
+            // Logic calculation
+            const andOut = m && o;
+            const l = i || andOut;
+
+            // Update Input Nodes and Wires
+            updateElement('node-m', m, 'node-off', 'url(#glow-blue)', '#3b82f6');
+            updateElement('wire-m', m, 'wire-off', 'drop-shadow(0 0 4px var(--accent-blue-glow))', 'var(--accent-blue)');
+            
+            updateElement('node-o', o, 'node-off', 'url(#glow-blue)', '#3b82f6');
+            updateElement('wire-o', o, 'wire-off', 'drop-shadow(0 0 4px var(--accent-blue-glow))', 'var(--accent-blue)');
+            
+            updateElement('node-i', i, 'node-off', 'url(#glow-blue)', '#3b82f6');
+            updateElement('wire-i', i, 'wire-off', 'drop-shadow(0 0 4px var(--accent-blue-glow))', 'var(--accent-blue)');
+
+            // Update AND gate and output wire
+            updateElement('gate-and', andOut, '', 'drop-shadow(0 0 4px var(--accent-blue-glow))', 'var(--accent-blue)', 'none');
+            updateElement('wire-and-out', andOut, 'wire-off', 'drop-shadow(0 0 4px var(--accent-blue-glow))', 'var(--accent-blue)');
+
+            // Update OR gate and Final Output
+            updateElement('gate-or', l, '', 'drop-shadow(0 0 4px var(--accent-yellow-glow))', 'var(--accent-yellow)', 'none');
+            updateElement('wire-out', l, 'wire-off', 'drop-shadow(0 0 4px var(--accent-yellow-glow))', 'var(--accent-yellow)');
+            updateElement('node-out', l, 'node-off', 'url(#glow-yellow)', '#eab308');
+            
+            const textOut1 = document.getElementById('text-out-1');
+            const textOut2 = document.getElementById('text-out-2');
+            textOut2.textContent = l ? "ENCENDIDA" : "APAGADA";
+            textOut1.style.fill = l ? "#eab308" : "#475569";
+            textOut2.style.fill = l ? "#eab308" : "#475569";
+
+            // Update Output Panel
+            const outBox = document.getElementById('output-box');
+            const outIcon = document.getElementById('output-icon');
+            const outText = document.getElementById('output-text');
+            const outStatus = document.getElementById('output-status');
+
+            if (l) {
+                outBox.classList.replace('bg-inactive', 'bg-active');
+                outIcon.classList.replace('output-inactive', 'output-active');
+                outText.classList.replace('output-inactive', 'output-active');
+                outText.innerHTML = `LUZ ENCENDIDA<br><span style="font-size: 0.8rem; font-weight: normal; color: var(--text-bright); text-shadow: none;">El sistema está activo</span>`;
+            } else {
+                outBox.classList.replace('bg-active', 'bg-inactive');
+                outIcon.classList.replace('output-active', 'output-inactive');
+                outText.classList.replace('output-active', 'output-inactive');
+                outText.innerHTML = `LUZ APAGADA<br><span style="font-size: 0.8rem; font-weight: normal; color: var(--text-main); text-shadow: none;">El sistema está inactivo</span>`;
+            }
+
+            // Update Boolean Expression Text
+            document.getElementById('text-i').style.color = i ? 'var(--accent-yellow)' : 'var(--accent-blue)';
+            document.getElementById('text-m').style.color = m ? 'var(--accent-yellow)' : 'var(--accent-blue)';
+            document.getElementById('text-o').style.color = o ? 'var(--accent-yellow)' : 'var(--accent-blue)';
+            document.getElementById('text-out').style.color = l ? 'var(--accent-yellow)' : 'var(--text-main)';
+
+            // Update Truth Table Highlighting
+            const rows = document.querySelectorAll('.truth-table tbody tr');
+            rows.forEach(row => row.classList.remove('active-row'));
+            
+            const mVal = m ? 1 : 0;
+            const oVal = o ? 1 : 0;
+            const iVal = i ? 1 : 0;
+            const rowId = `row-${iVal}${mVal}${oVal}`;
+            
+            document.getElementById(rowId).classList.add('active-row');
+        }
+
+        // Helper to update SVG element styles based on state
+        function updateElement(id, state, offClass, onFilter, onColor, offColor = '#475569') {
+            const el = document.getElementById(id);
+            if (state) {
+                if(offClass) el.classList.remove(offClass);
+                if (el.tagName === 'path' || el.tagName === 'line') {
+                    el.style.stroke = onColor;
+                } else if (el.tagName === 'circle') {
+                    el.style.fill = onColor;
+                }
+                el.style.filter = onFilter;
+            } else {
+                if(offClass) el.classList.add(offClass);
+                if (el.tagName === 'path' || el.tagName === 'line') {
+                    el.style.stroke = offColor;
+                } else if (el.tagName === 'circle') {
+                    el.style.fill = offColor;
+                }
+                el.style.filter = 'none';
+            }
+        }
+
+        // Initialize state on load
+        window.onload = updateSystem;
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+Actúa como un Desarrollador Senior Frontend experto en UX/UI.
+Objetivo: Crea el código para una plataforma de streaming de video llamada "StreamVerse" con una estética moderna similar a Netflix (Dark Mode).
+Stack Tecnológico:
+
+HTML5 semántico.
+CSS3 (utiliza Flexbox y Grid). Quiero que uses Tailwind CSS vía CDN para que el diseño sea profesional y responsivo de inmediato.
+JavaScript básico para la lógica de navegación entre páginas.
+Requerimientos Visuales:
+
+Paleta de colores: Negro profundo (#000000), Gris oscuro (#141414) y acentos en Rojo vibrante (#E50914).
+Tipografía: Sans-serif limpia (estilo Inter o Helvetica).
+Efectos: Hover en las portadas de películas (zoom ligero) y transiciones suaves.
+Estructura de Páginas (Crea todo en un solo archivo con navegación por IDs o en archivos separados si prefieres):
+
+Página de Login: Formulario centrado, fondo con imagen desenfocada de películas, validación visual simple.
+Página de Registro: Similar al login pero con campos de nombre, email y plan.
+Página de Bienvenida: Una pantalla de "intermedio" donde se elija el perfil de usuario (estilo "¿Quién está viendo ahora?").
+Página de Inicio (Dashboard):
+Navbar pegajosa (sticky) con logo, buscador y perfil.
+Héroe (Hero section) con una película destacada en grande, descripción y botones de "Reproducir" y "Más información".
+Filas (Rows) horizontales con scroll de carátulas categorizadas por: "Tendencias", "Mi Lista" y "Acción".
+Instrucción final: Asegúrate de que el diseño sea totalmente Mobile First y añade comentarios en el código explicando cada sección. ¡Sorpréndeme con la calidad visual!
+💡 ¿Por qué este prompt funciona mejor?
+Para que entiendas la lógica detrás de esta estructura y puedas ajustarla si quieres, aquí te explico los puntos clave:
+
+Asignación de Rol: Al decirle "Actúa como Senior Frontend", obligas a la IA a seguir buenas prácticas de código (nombres de clases claros, accesibilidad).
+Contexto de Diseño: Especificar Tailwind CSS es un "truco" para que la web no parezca de 1995. Tailwind permite crear interfaces modernas en segundos sin escribir archivos CSS gigantes.
+Navegación Lógica: Al pedirle las 4 páginas específicas, Gemini entenderá que hay un flujo de usuario (Login -> Bienvenida -> Inicio).
+Detalles de UI: Pedir efectos de hover y secciones de "Héroe" hace que el resultado pase de ser una lista aburrida a una aplicación real.

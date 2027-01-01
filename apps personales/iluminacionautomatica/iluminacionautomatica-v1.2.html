@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DIGITAL: ILUMINACIÓN AUTOMÁTICA</title>
+    
+    <!-- Google Fonts: Montserrat para una apariencia limpia y técnica -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome para los íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#050a15',
+                            panel: '#0a1128',
+                            border: '#1a365d',
+                            neonBlue: '#00f0ff',
+                            neonGreen: '#39ff14',
+                            neonYellow: '#ffe800',
+                            text: '#e2e8f0',
+                            muted: '#64748b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 10px rgba(0, 240, 255, 0.3), inset 0 0 5px rgba(0, 240, 255, 0.1)',
+                        'neon-green': '0 0 15px rgba(57, 255, 20, 0.5), inset 0 0 5px rgba(57, 255, 20, 0.2)',
+                        'neon-yellow': '0 0 25px rgba(255, 232, 0, 0.7), 0 0 50px rgba(255, 232, 0, 0.3)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050a15;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 240, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(57, 255, 20, 0.03) 0%, transparent 50%);
+            min-height: 100vh;
+        }
+
+        /* Paneles con efecto glassmorphism oscuro y bordes sutiles */
+        .cyber-panel {
+            background: linear-gradient(145deg, rgba(10, 17, 40, 0.9) 0%, rgba(5, 10, 21, 0.95) 100%);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .cyber-panel:hover {
+            border-color: rgba(0, 240, 255, 0.5);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+        }
+
+        /* Estilo para los Toggle Switches (iOS style adaptado) */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #39ff14;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: rgba(57, 255, 20, 0.2);
+            border-color: #39ff14;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+        }
+        .toggle-checkbox:checked + .toggle-label:after {
+            transform: translateX(100%);
+            background-color: #39ff14;
+            box-shadow: 0 0 10px #39ff14;
+        }
+        .toggle-label {
+            width: 3.5rem;
+            height: 1.75rem;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid #475569;
+            border-radius: 9999px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .toggle-label:after {
+            content: '';
+            position: absolute;
+            top: 0.1rem;
+            left: 0.1rem;
+            width: 1.45rem;
+            height: 1.45rem;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        /* Animaciones para las líneas SVG */
+        .svg-line {
+            stroke: #475569;
+            stroke-width: 3;
+            transition: all 0.4s ease;
+            fill: none;
+        }
+        .svg-line.active {
+            stroke: #39ff14;
+            stroke-width: 4;
+            filter: drop-shadow(0 0 5px #39ff14);
+        }
+        .svg-node {
+            fill: #475569;
+            transition: all 0.4s ease;
+        }
+        .svg-node.active {
+            fill: #39ff14;
+            filter: drop-shadow(0 0 8px #39ff14);
+        }
+        .gate-path {
+            fill: rgba(0, 240, 255, 0.05);
+            stroke: #00f0ff;
+            stroke-width: 2;
+        }
+
+        /* Resaltado de la tabla de verdad */
+        .truth-row {
+            transition: all 0.3s ease;
+        }
+        .truth-row.active {
+            background-color: rgba(0, 240, 255, 0.15);
+            border-left: 4px solid #39ff14;
+        }
+        .truth-row.active td {
+            color: #fff;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+        
+        /* Animación para la bombilla */
+        .bulb-icon {
+            transition: all 0.5s ease;
+            text-shadow: none;
+            color: #334155;
+        }
+        .bulb-icon.on {
+            color: #ffe800;
+            text-shadow: 0 0 30px #ffe800, 0 0 60px #ffe800;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex items-center justify-between mb-8 pb-4 border-b border-cyber-border">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-cyber-panel rounded-lg border border-cyber-neonBlue shadow-neon-blue">
+                    <i class="fa-solid fa-microchip text-cyber-neonBlue text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-wider text-white">SISTEMA DIGITAL: <span class="text-cyber-neonBlue text-shadow-sm">ILUMINACIÓN AUTOMÁTICA</span></h1>
+                    <p class="text-cyber-muted text-sm md:text-base font-mono mt-1">SIMULADOR LÓGICO Y COMPUERTAS BOOLEANAS</p>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center gap-2">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyber-neonGreen opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-cyber-neonGreen"></span>
+                </span>
+                <span class="text-cyber-neonGreen font-mono text-sm">SISTEMA ONLINE</span>
+            </div>
+        </header>
+
+        <!-- Main Grid Layout -->
+        <main class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+            <!-- PANEL 1: ENTRADAS -->
+            <div class="cyber-panel rounded-xl p-6 md:col-span-4 flex flex-col h-full">
+                <h2 class="text-cyber-neonBlue font-semibold mb-6 flex items-center gap-2 uppercase tracking-wide text-sm">
+                    <i class="fa-solid fa-sliders"></i> Panel de Entradas
+                </h2>
+                
+                <div class="space-y-6 flex-grow flex flex-col justify-center">
+                    <!-- Toggle 1: Interruptor Manual -->
+                    <div class="flex items-center justify-between p-3 rounded-lg bg-black/30 border border-transparent hover:border-cyber-border transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-toggle-on text-cyber-muted w-6 text-center text-xl"></i>
+                            <div>
+                                <p class="font-semibold text-gray-200">Interruptor Manual</p>
+                                <p class="text-xs text-cyber-muted font-mono">Variable S</p>
+                            </div>
+                        </div>
+                        <div class="relative inline-block w-14 mr-2 align-middle select-none">
+                            <input type="checkbox" id="toggle-s" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0"/>
+                            <label for="toggle-s" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <!-- Toggle 2: Oscuridad -->
+                    <div class="flex items-center justify-between p-3 rounded-lg bg-black/30 border border-transparent hover:border-cyber-border transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-moon text-cyber-muted w-6 text-center text-xl"></i>
+                            <div>
+                                <p class="font-semibold text-gray-200">Sensor Oscuridad</p>
+                                <p class="text-xs text-cyber-muted font-mono">Variable D</p>
+                            </div>
+                        </div>
+                        <div class="relative inline-block w-14 mr-2 align-middle select-none">
+                            <input type="checkbox" id="toggle-d" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0"/>
+                            <label for="toggle-d" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <!-- Toggle 3: Movimiento -->
+                    <div class="flex items-center justify-between p-3 rounded-lg bg-black/30 border border-transparent hover:border-cyber-border transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-person-running text-cyber-muted w-6 text-center text-xl"></i>
+                            <div>
+                                <p class="font-semibold text-gray-200">Sensor Movimiento</p>
+                                <p class="text-xs text-cyber-muted font-mono">Variable M</p>
+                            </div>
+                        </div>
+                        <div class="relative inline-block w-14 mr-2 align-middle select-none">
+                            <input type="checkbox" id="toggle-m" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0"/>
+                            <label for="toggle-m" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: SIMULACIÓN DE COMPUERTAS -->
+            <div class="cyber-panel rounded-xl p-6 md:col-span-5 flex flex-col h-full min-h-[300px]">
+                <h2 class="text-cyber-neonBlue font-semibold mb-2 flex items-center gap-2 uppercase tracking-wide text-sm">
+                    <i class="fa-solid fa-network-wired"></i> Circuito Lógico
+                </h2>
+                
+                <div class="flex-grow flex items-center justify-center w-full relative overflow-hidden">
+                    <svg viewBox="0 0 400 250" class="w-full h-full max-h-[250px] drop-shadow-lg">
+                        
+                        <!-- LÍNEAS DE ENTRADA -->
+                        <!-- S (Manual) -> OR -->
+                        <path id="line-s" d="M 20,50 L 250,50 L 250,90 L 285,90" class="svg-line" />
+                        <!-- D (Dark) -> AND -->
+                        <path id="line-d" d="M 20,150 L 105,150" class="svg-line" />
+                        <!-- M (Move) -> AND -->
+                        <path id="line-m" d="M 20,190 L 105,190" class="svg-line" />
+
+                        <!-- Nodos (Puntos) Entrada -->
+                        <circle id="node-s" cx="20" cy="50" r="4" class="svg-node" />
+                        <circle id="node-d" cx="20" cy="150" r="4" class="svg-node" />
+                        <circle id="node-m" cx="20" cy="190" r="4" class="svg-node" />
+
+                        <!-- Textos de Entrada -->
+                        <text x="5" y="45" fill="#e2e8f0" font-size="12" font-family="monospace">S</text>
+                        <text x="5" y="145" fill="#e2e8f0" font-size="12" font-family="monospace">D</text>
+                        <text x="5" y="185" fill="#e2e8f0" font-size="12" font-family="monospace">M</text>
+
+                        <!-- COMPUERTA AND (Oscuridad y Movimiento) -->
+                        <g transform="translate(100, 130)">
+                            <!-- Path estándar para AND -->
+                            <path d="M 5,0 L 25,0 A 20,40 0 0,1 25,80 L 5,80 Z" class="gate-path" />
+                            <text x="12" y="45" fill="#00f0ff" font-size="12" font-family="monospace" font-weight="bold">AND</text>
+                        </g>
+
+                        <!-- LÍNEA INTERMEDIA (Salida AND -> Entrada OR) -->
+                        <path id="line-and-out" d="M 145,170 L 220,170 L 220,130 L 285,130" class="svg-line" />
+                        <circle id="node-and-out" cx="145" cy="170" r="4" class="svg-node" />
+
+                        <!-- COMPUERTA OR (Manual o (Oscuridad y Movimiento)) -->
+                        <g transform="translate(280, 70)">
+                            <!-- Path estándar para OR -->
+                            <path d="M 5,0 C 20,0 35,15 45,40 C 35,65 20,80 5,80 C 15,50 15,30 5,0 Z" class="gate-path" />
+                            <text x="18" y="45" fill="#00f0ff" font-size="12" font-family="monospace" font-weight="bold">OR</text>
+                        </g>
+
+                        <!-- LÍNEA DE SALIDA (OR -> LUZ) -->
+                        <path id="line-or-out" d="M 325,110 L 380,110" class="svg-line" />
+                        <circle id="node-or-out" cx="325" cy="110" r="4" class="svg-node" />
+                        <circle id="node-final" cx="380" cy="110" r="4" class="svg-node" />
+                        
+                        <text x="370" y="100" fill="#e2e8f0" font-size="12" font-family="monospace">L</text>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- PANEL 3: SALIDA -->
+            <div class="cyber-panel rounded-xl p-6 md:col-span-3 flex flex-col items-center justify-center text-center h-full">
+                <h2 class="text-cyber-neonBlue font-semibold mb-4 w-full text-left flex items-center gap-2 uppercase tracking-wide text-sm">
+                    <i class="fa-solid fa-lightbulb"></i> Salida Lógica
+                </h2>
+                
+                <div class="flex-grow flex flex-col items-center justify-center py-4">
+                    <i id="bulb-icon" class="fa-solid fa-lightbulb text-6xl md:text-8xl bulb-icon mb-6"></i>
+                    
+                    <h3 id="status-text" class="text-xl md:text-2xl font-bold text-gray-500 tracking-wider transition-colors duration-300">LUZ APAGADA</h3>
+                    
+                    <div id="status-badge" class="mt-4 px-4 py-1 rounded-full border border-gray-600 bg-gray-800/50 text-gray-400 text-sm font-mono transition-all duration-300">
+                        El sistema está INACTIVO
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 4: EXPRESIÓN BOOLEANA -->
+            <div class="cyber-panel rounded-xl p-6 md:col-span-4 flex flex-col">
+                <h2 class="text-cyber-neonBlue font-semibold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm">
+                    <i class="fa-solid fa-square-root-variable"></i> Expresión Booleana
+                </h2>
+                
+                <div class="flex-grow flex items-center justify-center bg-black/40 rounded-lg p-4 font-mono text-center border border-gray-800">
+                    <p class="text-lg leading-relaxed">
+                        <span class="text-white font-bold">LUZ</span> = 
+                        <span class="text-pink-400 font-semibold">INTERRUPTOR</span> 
+                        <br class="hidden lg:block"/>
+                        <span class="text-cyber-neonBlue font-bold mx-2">OR</span> 
+                        <br class="hidden lg:block"/>
+                        ( <span class="text-purple-400 font-semibold">MOVIMIENTO</span> 
+                        <span class="text-cyber-neonBlue font-bold mx-2">AND</span> 
+                        <span class="text-orange-400 font-semibold">OSCURIDAD</span> )
+                    </p>
+                </div>
+                
+                <div class="mt-4 bg-black/20 p-3 rounded text-xs font-mono text-cyber-muted text-center border border-gray-800">
+                    Fórmula Algebraica: L = S + (M · D)
+                </div>
+            </div>
+
+            <!-- PANEL 5: TABLA DE VERDAD -->
+            <div class="cyber-panel rounded-xl p-0 md:col-span-5 overflow-hidden flex flex-col">
+                <div class="p-6 pb-2">
+                    <h2 class="text-cyber-neonBlue font-semibold flex items-center gap-2 uppercase tracking-wide text-sm">
+                        <i class="fa-solid fa-table-cells"></i> Tabla de Verdad
+                    </h2>
+                </div>
+                
+                <div class="overflow-x-auto p-4 pt-0 flex-grow">
+                    <table class="w-full text-left border-collapse font-mono text-sm">
+                        <thead>
+                            <tr class="border-b-2 border-cyber-border text-cyber-muted">
+                                <th class="p-2 text-center" title="Interruptor Manual">S</th>
+                                <th class="p-2 text-center" title="Oscuridad">D</th>
+                                <th class="p-2 text-center" title="Movimiento">M</th>
+                                <th class="p-2 text-center text-cyber-neonBlue border-l border-cyber-border">LUZ (L)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="truth-table-body">
+                            <tr id="tr-000" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">0</td><td class="p-2 text-center">0</td><td class="p-2 text-center">0</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-gray-500">0</td>
+                            </tr>
+                            <tr id="tr-001" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">0</td><td class="p-2 text-center">0</td><td class="p-2 text-center">1</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-gray-500">0</td>
+                            </tr>
+                            <tr id="tr-010" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">0</td><td class="p-2 text-center">1</td><td class="p-2 text-center">0</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-gray-500">0</td>
+                            </tr>
+                            <tr id="tr-011" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">0</td><td class="p-2 text-center">1</td><td class="p-2 text-center">1</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-cyber-neonYellow">1</td>
+                            </tr>
+                            <tr id="tr-100" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">1</td><td class="p-2 text-center">0</td><td class="p-2 text-center">0</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-cyber-neonYellow">1</td>
+                            </tr>
+                            <tr id="tr-101" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">1</td><td class="p-2 text-center">0</td><td class="p-2 text-center">1</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-cyber-neonYellow">1</td>
+                            </tr>
+                            <tr id="tr-110" class="border-b border-gray-800 truth-row">
+                                <td class="p-2 text-center">1</td><td class="p-2 text-center">1</td><td class="p-2 text-center">0</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-cyber-neonYellow">1</td>
+                            </tr>
+                            <tr id="tr-111" class="truth-row">
+                                <td class="p-2 text-center">1</td><td class="p-2 text-center">1</td><td class="p-2 text-center">1</td>
+                                <td class="p-2 text-center border-l border-gray-800 font-bold text-cyber-neonYellow">1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL 6: ¿CÓMO FUNCIONA? -->
+            <div class="cyber-panel rounded-xl p-6 md:col-span-3 flex flex-col">
+                <h2 class="text-cyber-neonBlue font-semibold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm">
+                    <i class="fa-solid fa-circle-info"></i> ¿Cómo Funciona?
+                </h2>
+                
+                <div class="text-gray-300 text-sm leading-relaxed space-y-4">
+                    <p>
+                        Este sistema emula una lógica de control inteligente para luces.
+                    </p>
+                    <div class="p-3 bg-black/30 border border-gray-700 rounded-lg">
+                        <i class="fa-solid fa-check text-cyber-neonGreen mr-2"></i>
+                        La luz se enciende <strong>SIEMPRE</strong> que el interruptor manual esté activado <span class="text-cyber-neonGreen font-mono">(1)</span>.
+                    </div>
+                    <div class="text-center text-xs text-cyber-muted font-bold">- Ó -</div>
+                    <div class="p-3 bg-black/30 border border-gray-700 rounded-lg">
+                        <i class="fa-solid fa-check text-cyber-neonGreen mr-2"></i>
+                        Se enciende automáticamente si los sensores detectan oscuridad <span class="text-cyber-neonGreen font-mono">(1)</span> <strong>Y</strong> movimiento <span class="text-cyber-neonGreen font-mono">(1)</span> simultáneamente.
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Referencias a las entradas (toggles)
+            const toggleS = document.getElementById('toggle-s'); // Switch manual
+            const toggleD = document.getElementById('toggle-d'); // Darkness
+            const toggleM = document.getElementById('toggle-m'); // Movement
+
+            // Referencias a los elementos visuales del SVG
+            const lines = {
+                s: document.getElementById('line-s'),
+                d: document.getElementById('line-d'),
+                m: document.getElementById('line-m'),
+                andOut: document.getElementById('line-and-out'),
+                orOut: document.getElementById('line-or-out')
+            };
+            const nodes = {
+                s: document.getElementById('node-s'),
+                d: document.getElementById('node-d'),
+                m: document.getElementById('node-m'),
+                andOut: document.getElementById('node-and-out'),
+                orOut: document.getElementById('node-or-out'),
+                final: document.getElementById('node-final')
+            };
+
+            // Referencias a la Salida (Panel 3)
+            const bulbIcon = document.getElementById('bulb-icon');
+            const statusText = document.getElementById('status-text');
+            const statusBadge = document.getElementById('status-badge');
+
+            // Función para actualizar una línea y su nodo
+            function setLineActive(lineElem, nodeElem, isActive) {
+                if (isActive) {
+                    lineElem.classList.add('active');
+                    if(nodeElem) nodeElem.classList.add('active');
+                } else {
+                    lineElem.classList.remove('active');
+                    if(nodeElem) nodeElem.classList.remove('active');
+                }
+            }
+
+            // Función principal de evaluación lógica y actualización visual
+            function updateSystem() {
+                // 1. Obtener valores booleanos actuales
+                const S = toggleS.checked;
+                const D = toggleD.checked;
+                const M = toggleM.checked;
+
+                // 2. Lógica de compuertas
+                const andResult = D && M;
+                const orResult = S || andResult; // Salida Final (Luz)
+
+                // 3. Actualizar líneas SVG de entrada
+                setLineActive(lines.s, nodes.s, S);
+                setLineActive(lines.d, nodes.d, D);
+                setLineActive(lines.m, nodes.m, M);
+
+                // 4. Actualizar línea intermedia (Salida de AND)
+                setLineActive(lines.andOut, nodes.andOut, andResult);
+
+                // 5. Actualizar línea de salida (Salida de OR)
+                setLineActive(lines.orOut, nodes.orOut, orResult);
+                if (orResult) {
+                    nodes.final.classList.add('active');
+                } else {
+                    nodes.final.classList.remove('active');
+                }
+
+                // 6. Actualizar Panel de Salida (Bombilla)
+                if (orResult) {
+                    bulbIcon.classList.add('on');
+                    
+                    statusText.textContent = "LUZ ENCENDIDA";
+                    statusText.className = "text-xl md:text-2xl font-bold text-cyber-neonYellow tracking-wider transition-colors duration-300 drop-shadow-[0_0_8px_rgba(255,232,0,0.5)]";
+                    
+                    statusBadge.textContent = "El sistema está ACTIVO";
+                    statusBadge.className = "mt-4 px-4 py-1 rounded-full border border-cyber-neonGreen bg-green-900/30 text-cyber-neonGreen text-sm font-mono transition-all duration-300 shadow-[0_0_10px_rgba(57,255,20,0.2)]";
+                } else {
+                    bulbIcon.classList.remove('on');
+                    
+                    statusText.textContent = "LUZ APAGADA";
+                    statusText.className = "text-xl md:text-2xl font-bold text-gray-500 tracking-wider transition-colors duration-300";
+                    
+                    statusBadge.textContent = "El sistema está INACTIVO";
+                    statusBadge.className = "mt-4 px-4 py-1 rounded-full border border-gray-600 bg-gray-800/50 text-gray-400 text-sm font-mono transition-all duration-300";
+                }
+
+                // 7. Resaltar la fila correspondiente en la Tabla de Verdad
+                // Creamos el ID basado en los estados: ej. S=true, D=false, M=false -> tr-100
+                const strS = S ? '1' : '0';
+                const strD = D ? '1' : '0';
+                const strM = M ? '1' : '0';
+                const rowId = `tr-${strS}${strD}${strM}`;
+
+                // Limpiar resaltado anterior
+                document.querySelectorAll('.truth-row').forEach(row => {
+                    row.classList.remove('active');
+                });
+
+                // Añadir resaltado a la fila actual
+                const activeRow = document.getElementById(rowId);
+                if (activeRow) {
+                    activeRow.classList.add('active');
+                }
+            }
+
+            // Escuchar cambios en los interruptores
+            toggleS.addEventListener('change', updateSystem);
+            toggleD.addEventListener('change', updateSystem);
+            toggleM.addEventListener('change', updateSystem);
+
+            // Inicializar el sistema al cargar
+            updateSystem();
+        });
+    </script>
+</body>
+</html>

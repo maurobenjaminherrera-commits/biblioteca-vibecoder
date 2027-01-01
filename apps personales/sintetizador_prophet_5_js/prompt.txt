@@ -1,0 +1,15 @@
+"Actúa como un ingeniero de software senior experto en Web Audio API y diseño UI/UX. Genera un sintetizador analógico virtual funcional en un único archivo HTML (con CSS y JS integrados) que cumpla estrictamente con los siguientes requisitos:
+
+Motor de Audio (Prophet-5 Inspired):
+Usa Web Audio API para crear una arquitectura sustractiva polifónica.
+Osciladores: Implementa ondas Diente de Sierra (Sawtooth) y Cuadrada (Square/Pulse) para un sonido 'fat' y analógico.
+Filtro: Un filtro paso bajo (Low Pass Filter) con controles de Cutoff y Resonancia.
+Envolventes: Dos generadores ADSR funcionales: uno para el Amplificador (Volumen) y otro para el Filtro.
+Mapeo de Teclado (Cromático Lineal):
+Asigna las teclas de la fila superior exactamente así: Q=Do (C), W=Do# (C#), E=Re (D), R=Re# (D#), T=Mi (E), Y=Fa (F), U=Fa# (F#), I=Sol (G), O=Sol# (G#), P=La (A).
+El sistema debe manejar eventos keydown y keyup para evitar notas pegadas y permitir acordes.
+Interfaz Gráfica (GUI):
+Estética: Inspirada en el Sequential Circuits Prophet-5. Fondo con textura de madera oscura y panel principal de metal negro.
+Organización: Coloca todas las perillas en la parte superior.
+Agrupación: Usa bordes blancos finos (o círculos/rectángulos redondeados blancos) para agrupar las perillas por función (ej: 'OSCILLATOR A', 'FILTER', 'AMPLIFIER ADSR').
+Perillas: Deben ser elementos visuales (CSS radio buttons o divs rotatorios) que indiquen su valor. Si es complejo hacerlas giratorias con mouse, usa 'Range Sliders' estilizados verticalmente para parecer perillas, o sliders estándar pero con un diseño muy cuidado 'vintage'.

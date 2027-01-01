@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stranger Things - Final Mix</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Benguiat:ital,wght@1,700&family=Roboto+Mono:wght@400;700&display=swap');
+        
+        :root {
+            --neon-red: #ff0033;
+            --deep-red: #4a000f;
+            --analog-black: #050505;
+        }
+
+        body {
+            background-color: var(--analog-black);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Roboto Mono', monospace;
+            color: #ccc;
+            user-select: none;
+        }
+
+        /* Ambient Dust Particles */
+        .dust {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 10s infinite linear;
+        }
+
+        h1 {
+            font-family: 'Benguiat', serif;
+            font-size: clamp(3rem, 8vw, 7rem);
+            color: transparent;
+            -webkit-text-stroke: 2px var(--neon-red);
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            margin: 0;
+            z-index: 10;
+            text-shadow: 0 0 15px var(--neon-red);
+            filter: drop-shadow(0 0 30px var(--deep-red));
+            animation: pulseTitle 8s infinite alternate;
+        }
+
+        .title-lines {
+            display: flex;
+            width: 70%;
+            justify-content: space-between;
+            margin-top: -10px;
+            margin-bottom: 40px;
+        }
+        .line {
+            height: 2px;
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red);
+        }
+        .line-l { width: 15%; }
+        .line-r { width: 83%; }
+
+        #visualizer-container {
+            width: 80%;
+            height: 200px;
+            position: relative;
+            border-bottom: 1px solid #331111;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        #controls {
+            margin-top: 40px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        button {
+            background: transparent;
+            color: var(--neon-red);
+            border: 1px solid var(--neon-red);
+            padding: 15px 40px;
+            font-family: 'Benguiat', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 15px var(--deep-red);
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: var(--neon-red);
+            color: black;
+            box-shadow: 0 0 40px var(--neon-red);
+        }
+
+        .status-text {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #888;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        @keyframes pulseTitle {
+            0% { text-shadow: 0 0 20px var(--neon-red); opacity: 1; }
+            100% { text-shadow: 0 0 5px var(--deep-red); opacity: 0.8; }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 id="title">STRANGER<br>THINGS</h1>
+    <div class="title-lines">
+        <div class="line line-l"></div>
+        <div class="line line-r"></div>
+    </div>
+
+    <div id="visualizer-container">
+        <canvas id="scope"></canvas>
+    </div>
+
+    <div id="controls">
+        <button id="start-btn">INICIAR EXPERIENCIA</button>
+        <div id="status" class="status-text">CALIBRANDO OSCILADORES...</div>
+    </div>
+
+    <script>
+        /**
+         * STRANGER THINGS - FINAL MIX ENGINE
+         * Fixed: Heartbeat Click, Mono/Stereo Issues, Empty Mix.
+         */
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+
+        // ==========================================
+        // 1. CONSTANTES
+        // ==========================================
+        const BPM = 84;
+        const SECONDS_PER_BEAT = 60 / BPM;
+        const SIXTEENTH_NOTE_TIME = SECONDS_PER_BEAT / 4; 
+
+        const ARP_FREQS = [
+            130.81, 164.81, 196.00, 246.94, // C3, E3, G3, B3
+            261.63, 246.94, 196.00, 164.81  // C4, B3, G3, E3
+        ];
+
+        // ==========================================
+        // 2. BUSES Y MEZCLA
+        // ==========================================
+        let masterBus, chorusBus, padBus, limiter, analyser;
+
+        async function initAudioEngine() {
+            await audioCtx.resume();
+
+            // --- MASTERING CHAIN ---
+            limiter = audioCtx.createDynamicsCompressor();
+            limiter.threshold.value = -2.0;
+            limiter.knee.value = 0;
+            limiter.ratio.value = 20; 
+            limiter.attack.value = 0.005;
+            limiter.release.value = 0.1;
+
+            masterBus = audioCtx.createGain();
+            masterBus.gain.value = 0.8; 
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            analyser.smoothingTimeConstant = 0.85;
+
+            // --- EFECTOS STEREO (Para Arp y Pad) ---
+            chorusBus = createStereoChorus(audioCtx);
+            // El Chorus alimenta al delay y a la reverb
+            const delayBus = createTapeDelay(audioCtx);
+            const reverbBus = createReverb(audioCtx);
+
+            // Ruteo de Efectos:
+            // Chorus -> Master (Dry/Wet mix interna)
+            // Chorus -> Delay -> Master
+            // Chorus -> Reverb -> Master
+            
+            chorusBus.output.connect(masterBus);
+            chorusBus.output.connect(delayBus.input);
+            chorusBus.output.connect(reverbBus.input);
+            
+            delayBus.output.connect(masterBus);
+            reverbBus.output.connect(masterBus);
+
+            // Ruteo Final
+            masterBus.connect(limiter);
+            limiter.connect(analyser);
+            analyser.connect(audioCtx.destination);
+            
+            // Iniciar el Pad Atmosférico (Corre continuamente)
+            startAtmosphere();
+        }
+
+        // --- EFECTOS DSP ---
+
+        function createStereoChorus(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            
+            // Separar canales L y R reales
+            const splitter = ctx.createChannelSplitter(2);
+            const merger = ctx.createChannelMerger(2);
+
+            input.connect(splitter);
+
+            // Left: Delay modulado
+            const delayL = ctx.createDelay();
+            delayL.delayTime.value = 0.015; 
+            const oscL = ctx.createOscillator();
+            oscL.frequency.value = 0.2; 
+            const gainL = ctx.createGain();
+            gainL.gain.value = 0.003; 
+            oscL.connect(gainL).connect(delayL.delayTime);
+            oscL.start();
+            splitter.connect(delayL, 0); // Input L -> Delay L
+            delayL.connect(merger, 0, 0); // Delay L -> Output L
+
+            // Right: Delay modulado inverso
+            const delayR = ctx.createDelay();
+            delayR.delayTime.value = 0.020; 
+            const oscR = ctx.createOscillator();
+            oscR.type = 'triangle';
+            oscR.frequency.value = 0.3; 
+            const gainR = ctx.createGain();
+            gainR.gain.value = 0.003; 
+            oscR.connect(gainR).connect(delayR.delayTime);
+            oscR.start();
+            splitter.connect(delayR, 1); // Input R -> Delay R
+            delayR.connect(merger, 0, 1); // Delay R -> Output R
+
+            merger.connect(output);
+            return { input, output };
+        }
+
+        function createTapeDelay(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            output.gain.value = 0.3; // Nivel de Eco
+
+            const delay = ctx.createDelay();
+            delay.delayTime.value = SIXTEENTH_NOTE_TIME * 3; 
+            
+            const feedback = ctx.createGain();
+            feedback.gain.value = 0.3; 
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000; // Oscuro
+            filter.Q.value = 0.5;
+
+            input.connect(delay);
+            delay.connect(filter);
+            filter.connect(feedback);
+            feedback.connect(delay);
+            filter.connect(output);
+
+            return { input, output };
+        }
+
+        function createReverb(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            output.gain.value = 0.4; // Nivel de Atmósfera
+
+            const convolver = ctx.createConvolver();
+            // Impulso Plate Largo y Denso
+            const duration = 2.5;
+            const len = ctx.sampleRate * duration;
+            const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
+            for (let c = 0; c < 2; c++) {
+                const d = buffer.getChannelData(c);
+                for (let i = 0; i < len; i++) {
+                    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+                }
+            }
+            convolver.buffer = buffer;
+
+            input.connect(convolver);
+            convolver.connect(output);
+            return { input, output };
+        }
+
+        // ==========================================
+        // 3. INSTRUMENTOS
+        // ==========================================
+
+        // --- 1. ARPEGIO (Juno Style) ---
+        function triggerArpNote(freq, time, filterOpening) {
+            const osc1 = audioCtx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc1.frequency.value = freq;
+            
+            const osc2 = audioCtx.createOscillator();
+            osc2.type = 'square';
+            osc2.frequency.value = freq;
+            osc2.detune.value = 3;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.Q.value = 7; // Resonancia analógica
+
+            // Filter Envelope: Clave del sonido
+            const baseCutoff = 80 + (filterOpening * 2200);
+            filter.frequency.setValueAtTime(baseCutoff, time);
+            filter.frequency.linearRampToValueAtTime(baseCutoff + 1500, time + 0.01); // Attack rápido
+            filter.frequency.exponentialRampToValueAtTime(baseCutoff, time + 0.3); // Decay
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(0.18, time + 0.005); // Attack (Volumen bajado para mezcla)
+            amp.gain.exponentialRampToValueAtTime(0.001, time + 0.2); // Release corto
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(amp);
+            
+            // Stereo Chorus -> Delay/Reverb -> Master
+            amp.connect(chorusBus.input); 
+
+            osc1.start(time);
+            osc2.start(time);
+            osc1.stop(time + 0.3);
+            osc2.stop(time + 0.3);
+
+            osc1.onended = () => { amp.disconnect(); filter.disconnect(); };
+        }
+
+        // --- 2. HEARTBEAT KICK (Fixed: Sin Clics + Mono) ---
+        function triggerHeartbeat(time) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine'; // Sine pura para subgraves
+
+            // Pitch Envelope: 60Hz -> 30Hz
+            osc.frequency.setValueAtTime(60, time);
+            osc.frequency.exponentialRampToValueAtTime(30, time + 0.15);
+
+            // Filtro Anti-Click (Muy importante)
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 150; // Cortar agudos del ataque
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(1.0, time + 0.01); // Micro-fade in
+            amp.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+
+            // Ruta: Osc -> Filter -> Amp -> Master (MONO)
+            osc.connect(filter).connect(amp).connect(masterBus);
+
+            osc.start(time);
+            osc.stop(time + 0.35);
+            osc.onended = () => amp.disconnect();
+        }
+
+        // --- 3. BASS (Moog - Mono) ---
+        function triggerBass(time, freq) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = freq;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 200;
+            filter.Q.value = 2;
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(0.6, time + 0.1); 
+            amp.gain.setValueAtTime(0.6, time + 3.0);
+            amp.gain.linearRampToValueAtTime(0, time + 4.0);
+
+            // Ruta: Osc -> Filter -> Amp -> Master (MONO)
+            osc.connect(filter).connect(amp).connect(masterBus);
+
+            osc.start(time);
+            osc.stop(time + 4.1);
+            osc.onended = () => amp.disconnect();
+        }
+
+        // --- 4. ATMOSPHERE PAD (Nuevo: El "Cine") ---
+        function startAtmosphere() {
+            // Acorde de Cmaj9 difuso
+            const freqs = [130.81, 196.00, 246.94, 329.63]; // C3, G3, B3, E4
+            
+            padBus = audioCtx.createGain();
+            padBus.gain.value = 0.0; // Empieza en silencio
+            
+            // Subir volumen del pad gradualmente
+            padBus.gain.setTargetAtTime(0.25, audioCtx.currentTime, 5); // Attack muy lento (5s)
+
+            freqs.forEach((f, i) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = f;
+                osc.detune.value = (Math.random() * 10) - 5; // Drift analógico
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 400 + (i * 100); // Oscuro pero presente
+                filter.Q.value = 1;
+
+                osc.connect(filter).connect(padBus);
+                osc.start();
+            });
+
+            // Enviar Pad al Chorus (Stereo)
+            padBus.connect(chorusBus.input);
+        }
+
+        // ==========================================
+        // 4. SECUENCIADOR
+        // ==========================================
+        let nextNoteTime = 0.0;
+        let sequencerStep = 0;
+
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                scheduleStep(sequencerStep, nextNoteTime);
+                nextNoteTime += SIXTEENTH_NOTE_TIME;
+                sequencerStep++;
+            }
+            if (isPlaying) requestAnimationFrame(scheduler);
+        }
+
+        function scheduleStep(step, time) {
+            const stepIndex = step % 16; 
+            const barIndex = Math.floor(step / 16);
+
+            // 1. CONTROL DE DINÁMICA (Arrangement)
+            let filterOp = 0.0;
+            let playKick = false;
+            let playBass = false;
+
+            if (barIndex < 4) { // INTRO
+                filterOp = 0.05 + (barIndex * 0.05); 
+                updateStatusText("INTRO: ATMÓSFERA");
+            } 
+            else if (barIndex < 12) { // BASS ENTRY
+                filterOp = 0.3 + ((barIndex - 4) * 0.02);
+                playBass = (stepIndex === 0 && step % 32 === 0);
+                updateStatusText("ENTRADA DEL BAJO");
+            }
+            else if (barIndex < 20) { // HEARTBEAT
+                filterOp = 0.6;
+                playBass = (stepIndex === 0 && step % 32 === 0);
+                // PATRÓN LATIDO: Sístole (0) ... Diástole (3) ... Silencio
+                if (stepIndex % 16 === 0 || stepIndex % 16 === 3) {
+                    playKick = true;
+                }
+                updateStatusText("RITMO CARDÍACO");
+            }
+            else if (barIndex < 26) { // CLIMAX
+                filterOp = 0.95;
+                playBass = (stepIndex === 0 && step % 32 === 0);
+                // Latido más intenso (en cada negra)
+                if (stepIndex % 4 === 0) playKick = true;
+                updateStatusText("CLÍMAX");
+            }
+            else if (barIndex < 30) { // OUTRO
+                filterOp = 0.2;
+                // Fade out del Pad
+                if (padBus) padBus.gain.setTargetAtTime(0, time, 2);
+                updateStatusText("FADE OUT");
+            } else {
+                isPlaying = false;
+                resetUI();
+                return;
+            }
+
+            // 2. DISPARAR EVENTOS
+            const lfo = Math.sin(time * 0.3) * 0.1;
+            
+            // Arp
+            triggerArpNote(ARP_FREQS[stepIndex % 8], time, Math.max(0, filterOp + lfo));
+            
+            // Kick
+            if (playKick) triggerHeartbeat(time);
+            
+            // Bass (Alternancia armónica C / A)
+            if (playBass) {
+                const bassFreq = (barIndex % 4 >= 2) ? 55.00 : 65.41;
+                triggerBass(time, bassFreq);
+            }
+        }
+
+        // ==========================================
+        // 5. UI & VISUALIZADOR
+        // ==========================================
+        const startBtn = document.getElementById('start-btn');
+        const statusDiv = document.getElementById('status');
+        const canvas = document.getElementById('scope');
+        const ctx = canvas.getContext('2d');
+
+        function updateStatusText(text) {
+            if (statusDiv.innerText !== text) statusDiv.innerText = text;
+        }
+
+        function resetUI() {
+            startBtn.style.display = 'inline-block';
+            startBtn.innerText = "REINICIAR";
+            statusDiv.style.opacity = 0;
+            // Detener osciladores del Pad si existen
+            if (padBus) {
+                padBus.disconnect();
+                padBus = null;
+            }
+            // Recargar página para limpieza total de audio contexts antiguos
+            setTimeout(() => location.reload(), 2000); 
+        }
+
+        function drawScope() {
+            if (!isPlaying) return;
+            requestAnimationFrame(drawScope);
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const bufferLen = analyser.frequencyBinCount;
+            const data = new Uint8Array(bufferLen);
+            analyser.getByteTimeDomainData(data);
+
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.2)'; 
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ff0033';
+            ctx.shadowColor = '#ff0033';
+            ctx.shadowBlur = 5;
+
+            ctx.beginPath();
+            const sliceW = w * 1.0 / bufferLen;
+            let x = 0;
+
+            for (let i = 0; i < bufferLen; i++) {
+                const v = data[i] / 128.0;
+                const y = v * h / 2;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+                x += sliceW;
+            }
+            ctx.lineTo(w, h / 2);
+            ctx.stroke();
+        }
+
+        function resize() {
+            canvas.width = document.getElementById('visualizer-container').offsetWidth;
+            canvas.height = document.getElementById('visualizer-container').offsetHeight;
+        }
+        window.addEventListener('resize', resize);
+        
+        // Partículas de fondo
+        function createDust() {
+            for(let i=0; i<30; i++) {
+                const d = document.createElement('div');
+                d.className = 'dust';
+                d.style.left = Math.random() * 100 + 'vw';
+                d.style.top = Math.random() * 100 + 'vh';
+                d.style.animationDelay = Math.random() * 5 + 's';
+                document.body.appendChild(d);
+            }
+        }
+        createDust();
+
+        startBtn.addEventListener('click', async () => {
+            if (isPlaying) return;
+            startBtn.style.display = 'none';
+            statusDiv.style.opacity = 1;
+            
+            await initAudioEngine();
+            
+            nextNoteTime = audioCtx.currentTime + 0.1;
+            sequencerStep = 0;
+            isPlaying = true;
+            
+            resize();
+            scheduler();
+            drawScope();
+        });
+
+    </script>
+</body>
+</html>

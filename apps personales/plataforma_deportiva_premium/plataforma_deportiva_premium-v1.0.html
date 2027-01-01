@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SportManager - Élite</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Fuentes Premium (Inter y Plus Jakarta Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Configuración Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        ocean: { 50: '#f0f9ff', 100: '#e0f2fe', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 900: '#0c4a6e' },
+                        slate: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 800: '#1e293b', 900: '#0f172a' }
+                    },
+                    animation: {
+                        'blob': 'blob 15s infinite alternate',
+                        'fade-in-up': 'fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'marquee': 'marquee 40s linear infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '50%': { transform: 'translate(40px, -60px) scale(1.1)' },
+                            '100%': { transform: 'translate(-30px, 30px) scale(0.95)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-50%)' } /* Desplaza hasta la mitad porque el contenido está duplicado */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Diseño Minimalista & Clean UI */
+        body { 
+            background-color: #fafafa; /* Blanco roto muy sutil */
+            color: #334155;
+            overflow-x: hidden;
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* Tarjetas super limpias */
+        .clean-card {
+            background: #ffffff;
+            border: 1px solid #f1f5f9;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.04);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .clean-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px -8px rgba(2, 132, 199, 0.08);
+            border-color: #e0f2fe;
+        }
+
+        /* Control de Vistas */
+        .view-section { display: none; opacity: 0; }
+        .view-section.active { 
+            display: block; 
+            animation: viewFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes viewFade { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* Scrollbar Minimalista */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* Carrusel Infinito Mágico */
+        .carousel-mask {
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 100; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast { padding: 1rem 1.5rem; border-radius: 1rem; color: white; opacity: 0; transform: translateY(20px) scale(0.95); transition: all 0.4s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.1); font-weight: 600; font-size: 0.875rem;}
+        .toast.show { opacity: 1; transform: translateY(0) scale(1); }
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+
+        /* Brackets Minimalistas */
+        .bracket-match {
+            background: white; border-radius: 1rem; border: 1px solid #f1f5f9;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02); margin: 1rem 0; position: relative; z-index: 10; transition: all 0.3s;
+        }
+        .bracket-match:hover { border-color: #38bdf8; box-shadow: 0 10px 20px rgba(14, 165, 233, 0.05); }
+        .match-player { display: flex; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid #f8fafc; font-size: 0.875rem; }
+        .match-player:last-child { border-bottom: none; }
+        .match-player.winner { font-weight: 800; color: #0284c7; }
+        .match-score { font-family: monospace; font-weight: bold; color: #94a3b8; }
+        .winner .match-score { color: #0284c7; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col relative selection:bg-ocean-100 selection:text-ocean-900">
+
+    <!-- Fondos Abstractos Fluidos -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-[-1] bg-[#fafafa]">
+        <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-50 rounded-full mix-blend-multiply filter blur-[80px] opacity-70 animate-blob"></div>
+        <div class="absolute top-[20%] right-[-5%] w-[400px] h-[400px] bg-teal-50 rounded-full mix-blend-multiply filter blur-[80px] opacity-70 animate-blob" style="animation-delay: 2s;"></div>
+    </div>
+
+    <!-- Navegación Clean -->
+    <nav class="fixed w-full z-50 glass-nav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center cursor-pointer group" onclick="app.navigate('home')">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                        <i class="fas fa-layer-group text-sm"></i>
+                    </div>
+                    <span class="ml-3 font-extrabold text-slate-900 text-xl tracking-tight">SportManager</span>
+                </div>
+                <div class="flex items-center space-x-1 sm:space-x-4">
+                    <button onclick="app.navigate('home')" class="text-slate-500 hover:text-slate-900 px-3 py-2 text-sm font-semibold transition-colors">Dashboard</button>
+                    <button onclick="app.navigate('tournaments')" class="text-slate-500 hover:text-slate-900 px-3 py-2 text-sm font-semibold transition-colors">Torneos</button>
+                    <!-- Auth -->
+                    <div id="nav-auth-links" class="flex items-center space-x-2 border-l border-slate-200 pl-4 ml-2"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="toast-container"></div>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 w-full">
+
+        <!-- ================= VISTA: INICIO / DASHBOARD ================= -->
+        <section id="view-home" class="view-section active">
+            
+            <!-- Hero Section Minimalista con Carrusel -->
+            <div class="relative overflow-hidden clean-card p-0 mb-10 border-0 shadow-lg shadow-slate-200/50 flex flex-col items-center animate-fade-in-up bg-white">
+                <div class="w-full px-8 py-16 text-center z-10 bg-gradient-to-b from-white via-white/95 to-white/40">
+                    <div class="inline-block px-3 py-1 mb-4 rounded-full bg-slate-100 text-slate-600 text-xs font-bold uppercase tracking-widest">Plataforma Educativa</div>
+                    <h1 class="text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-4">
+                        El deporte escolar,<br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-ocean-500 to-teal-400">simplificado.</span>
+                    </h1>
+                    <p class="text-slate-500 max-w-2xl mx-auto text-lg">Métricas precisas, llaves de torneos automáticas y un ecosistema diseñado para la excelencia atlética e intelectual.</p>
+                </div>
+                
+                <!-- Carrusel Animado (Marquee) -->
+                <div class="w-full pb-8 carousel-mask overflow-hidden flex">
+                    <div class="flex animate-marquee min-w-max hover:[animation-play-state:paused] cursor-pointer" id="hero-carousel">
+                        <!-- Las imágenes se inyectarán por JS para evitar HTML masivo, pero aquí hay una muestra -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grilla Superior de Módulos (NUEVAS FUNCIONES) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                
+                <!-- Módulo 1: Métricas Globales -->
+                <div class="clean-card p-6 flex flex-col justify-between animate-fade-in-up" style="animation-delay: 0.1s;">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 text-sm uppercase tracking-wider">Impacto Global</h3>
+                        <i class="fas fa-globe text-slate-300"></i>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-end border-b border-slate-50 pb-2">
+                            <span class="text-sm text-slate-500">Atletas Activos</span>
+                            <span class="text-2xl font-black text-slate-800" id="dash-total-students">0</span>
+                        </div>
+                        <div class="flex justify-between items-end border-b border-slate-50 pb-2">
+                            <span class="text-sm text-slate-500">Puntos Generados</span>
+                            <span class="text-2xl font-black text-ocean-600" id="dash-total-pts">0</span>
+                        </div>
+                        <div class="flex justify-between items-end">
+                            <span class="text-sm text-slate-500">Deportes</span>
+                            <span class="text-lg font-bold text-slate-700">6 Categorías</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Módulo 2: Promedio por Curso -->
+                <div class="clean-card p-6 animate-fade-in-up" style="animation-delay: 0.2s;">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 text-sm uppercase tracking-wider">Líderes Académicos</h3>
+                        <i class="fas fa-graduation-cap text-ocean-400"></i>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-4">Promedio de puntos por división.</p>
+                    <ul id="course-avg-list" class="space-y-3">
+                        <!-- Generado por JS -->
+                    </ul>
+                </div>
+
+                <!-- Módulo 3: Calendario de Torneos -->
+                <div class="clean-card p-6 animate-fade-in-up" style="animation-delay: 0.3s;">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 text-sm uppercase tracking-wider">Calendario</h3>
+                        <i class="far fa-calendar-alt text-teal-400"></i>
+                    </div>
+                    <div id="dash-calendar" class="space-y-3 overflow-y-auto max-h-40 no-scrollbar">
+                        <!-- Generado por JS -->
+                    </div>
+                    <button onclick="app.navigate('tournaments')" class="w-full mt-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold rounded-lg transition-colors">Ver todos</button>
+                </div>
+            </div>
+
+            <!-- Rankings Individuales -->
+            <div class="mb-6 flex items-center justify-between">
+                <h2 class="text-2xl font-extrabold text-slate-800">Top Rendimiento por Deporte</h2>
+            </div>
+            <div id="rankings-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- JS Genera el contenido aquí -->
+            </div>
+        </section>
+
+        <!-- ================= VISTA: LISTA DE TORNEOS ================= -->
+        <section id="view-tournaments" class="view-section">
+            <div class="mb-10 text-center animate-fade-in-up">
+                <h1 class="text-4xl font-extrabold text-slate-900 mb-2">Central de Competiciones</h1>
+                <p class="text-slate-500">Sigue el bracket de eliminación directa en tiempo real.</p>
+            </div>
+            <div id="tournaments-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- JS Genera los torneos aquí -->
+            </div>
+        </section>
+
+        <!-- ================= VISTA: LLAVE DEL TORNEO ================= -->
+        <section id="view-bracket" class="view-section">
+            <div class="mb-8 animate-fade-in-up">
+                <button onclick="app.navigate('tournaments')" class="text-slate-500 hover:text-slate-900 font-semibold text-sm mb-4 flex items-center transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i> Volver a Competiciones
+                </button>
+                <div class="flex items-end justify-between">
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-900" id="bracket-title">--</h2>
+                        <span class="inline-block mt-2 px-3 py-1 bg-slate-100 text-slate-600 text-xs font-bold rounded-full" id="bracket-status">Estado</span>
+                    </div>
+                </div>
+            </div>
+            <div class="clean-card p-6 lg:p-10 overflow-hidden bg-slate-50/50">
+                <div id="bracket-render-area" class="bracket-container no-scrollbar"></div>
+            </div>
+        </section>
+
+        <!-- ================= VISTA: PERFIL MINIMALISTA ================= -->
+        <section id="view-profile" class="view-section">
+            <button onclick="app.navigate('home')" class="mb-6 text-slate-500 hover:text-slate-900 font-semibold text-sm transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i> Dashboard
+            </button>
+            
+            <div id="profile-content" class="hidden">
+                <div class="clean-card overflow-hidden mb-6 animate-fade-in-up relative">
+                    <div class="h-24 bg-slate-900 w-full relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-20" style="background-image: repeating-linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), repeating-linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000); background-position: 0 0, 10px 10px; background-size: 20px 20px;"></div>
+                    </div>
+                    <div class="px-8 py-6 relative flex flex-col md:flex-row items-center md:items-end -mt-12">
+                        <div class="h-24 w-24 rounded-full bg-white border-4 border-white shadow-sm flex items-center justify-center text-4xl text-slate-300">
+                            <i class="fas fa-user-astronaut"></i>
+                        </div>
+                        <div class="mt-4 md:mt-0 md:ml-6 text-center md:text-left flex-grow">
+                            <h2 class="text-3xl font-black text-slate-900" id="prof-name">--</h2>
+                            <p class="text-ocean-600 font-bold text-sm mt-1 uppercase tracking-wider" id="prof-course-sport">--</p>
+                        </div>
+                        <div class="mt-6 md:mt-0 bg-slate-50 px-6 py-3 rounded-2xl border border-slate-100 flex items-center gap-4">
+                            <div class="text-right">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase">IMC</p>
+                                <span class="text-xl font-black text-slate-800" id="prof-imc-value">0.0</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-1 rounded shadow-sm" id="prof-imc-badge">Categoría</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 space-y-6 animate-fade-in-up" style="animation-delay: 0.1s;">
+                        <div class="clean-card p-6 flex justify-between items-center">
+                            <div>
+                                <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Puntos</p>
+                                <p class="text-4xl font-black text-slate-800 mt-1" id="prof-pts">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-yellow-50 text-yellow-500 flex items-center justify-center"><i class="fas fa-star"></i></div>
+                        </div>
+                        <div class="clean-card p-6 flex justify-between items-center">
+                            <div>
+                                <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Partidos</p>
+                                <p class="text-4xl font-black text-slate-800 mt-1" id="prof-matches">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-ocean-50 text-ocean-500 flex items-center justify-center"><i class="fas fa-flag-checkered"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 clean-card p-8 animate-fade-in-up" style="animation-delay: 0.2s;">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Evolución de Rendimiento</h3>
+                            <i class="fas fa-chart-line text-slate-300"></i>
+                        </div>
+                        <div class="relative h-56 w-full">
+                            <canvas id="performanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VISTA: AUTH ================= -->
+        <section id="view-auth" class="view-section">
+            <div class="max-w-md mx-auto clean-card overflow-hidden mt-10">
+                <div class="flex border-b border-slate-100 bg-slate-50/50">
+                    <button class="flex-1 py-4 text-sm font-bold text-center transition text-ocean-600 border-b-2 border-ocean-600 bg-white" id="tab-login" onclick="app.switchAuthTab('login')">Acceso</button>
+                    <button class="flex-1 py-4 text-sm font-bold text-center transition text-slate-400 hover:text-slate-600 border-b-2 border-transparent" id="tab-register" onclick="app.switchAuthTab('register')">Nuevo Atleta</button>
+                </div>
+
+                <div class="p-8">
+                    <!-- Login -->
+                    <form id="form-login" onsubmit="app.handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">Credencial</label>
+                            <input type="text" id="login-email" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">Clave</label>
+                            <input type="password" id="login-pass" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <button type="submit" class="w-full py-3.5 mt-2 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-colors outline-none shadow-md">Ingresar al Sistema</button>
+                        <p class="text-xs text-center text-slate-400 mt-4">Demo Admin: <strong>admin / admin123</strong></p>
+                    </form>
+
+                    <!-- Registro -->
+                    <form id="form-register" onsubmit="app.handleRegister(event)" class="space-y-4 hidden">
+                        <div>
+                            <input type="text" id="reg-name" placeholder="Nombre Completo" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" id="reg-course" placeholder="Curso (Ej: 5A)" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                            <select id="reg-sport" class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium text-slate-600">
+                                <option value="Fútbol">Fútbol</option><option value="Básquet">Básquet</option>
+                                <option value="Tenis">Tenis</option><option value="Vóley">Vóley</option>
+                                <option value="Ciclismo">Ciclismo</option><option value="Ajedrez">Ajedrez</option>
+                                <option value="E-Sports">E-Sports</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="number" id="reg-weight" placeholder="Peso (kg)" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                            <input type="number" step="0.01" id="reg-height" placeholder="Altura (m)" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <div>
+                            <input type="text" id="reg-email" placeholder="Usuario / Email" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <div>
+                            <input type="password" id="reg-pass" placeholder="Contraseña segura" required class="w-full rounded-xl bg-slate-50 border-transparent focus:bg-white focus:border-ocean-500 px-4 py-3 outline-none transition-all text-sm font-medium">
+                        </div>
+                        <button type="submit" class="w-full py-3.5 mt-2 rounded-xl text-sm font-bold text-white bg-ocean-600 hover:bg-ocean-700 transition-colors outline-none shadow-md">Completar Registro</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VISTA: ADMIN ================= -->
+        <section id="view-admin" class="view-section">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black text-slate-900">Panel de Control</h2>
+                <span class="bg-slate-900 text-white px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider">Modo Admin</span>
+            </div>
+
+            <div class="clean-card p-6 mb-8 flex flex-col md:flex-row items-center justify-between border-l-4 border-ocean-500 bg-ocean-50/30">
+                <div class="mb-4 md:mb-0">
+                    <h3 class="font-bold text-slate-800 mb-1">Generador de Llaves</h3>
+                    <p class="text-sm text-slate-500">Crea un torneo de eliminación directa usando los alumnos registrados en la plataforma.</p>
+                </div>
+                <button onclick="app.openModal('tournament-modal')" class="whitespace-nowrap bg-ocean-600 hover:bg-ocean-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-md transition-all">
+                    <i class="fas fa-sitemap mr-2"></i> Crear Torneo
+                </button>
+            </div>
+
+            <div class="clean-card overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100"><h3 class="font-bold text-slate-800 text-sm">Directorio de Alumnos</h3></div>
+                <div class="overflow-x-auto w-full">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-slate-50 text-slate-400 uppercase tracking-wider text-[10px] font-bold">
+                            <tr>
+                                <th class="px-6 py-3 text-left">Atleta</th>
+                                <th class="px-6 py-3 text-left">Disciplina</th>
+                                <th class="px-6 py-3 text-center">Pts</th>
+                                <th class="px-6 py-3 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-50 bg-white">
+                            <!-- Filas -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modales (Clean Style) -->
+    
+    <div id="admin-modal" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm hidden z-[60] flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="clean-card max-w-sm w-full p-6 transform scale-95 transition-transform" id="admin-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-bold text-slate-900">Sumar Puntos</h3>
+                <button onclick="app.closeModal('admin-modal')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="app.handleUpdateStats(event)">
+                <input type="hidden" id="modal-user-id">
+                <input type="number" id="modal-add-pts" value="0" min="0" class="w-full text-center text-3xl font-black text-ocean-600 rounded-xl bg-slate-50 py-4 mb-4 outline-none">
+                <button type="submit" class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800">Actualizar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="tournament-modal" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm hidden z-[60] flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="clean-card max-w-sm w-full p-6 transform scale-95 transition-transform" id="tournament-modal-content">
+            <h3 class="font-bold text-slate-900 mb-4">Nuevo Torneo</h3>
+            <form onsubmit="app.generateTournament(event)">
+                <input type="text" id="new-tour-name" required placeholder="Nombre de la Copa" class="w-full rounded-xl bg-slate-50 px-4 py-3 mb-3 outline-none text-sm font-medium">
+                <select id="new-tour-size" class="w-full rounded-xl bg-slate-50 px-4 py-3 mb-6 outline-none text-sm font-medium text-slate-600">
+                    <option value="4">Semi-Finales (4 Jugadores)</option>
+                    <option value="8">Cuartos (8 Jugadores)</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="button" onclick="app.closeModal('tournament-modal')" class="flex-1 py-3 text-slate-500 font-bold bg-slate-100 rounded-xl">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-ocean-600 text-white font-bold rounded-xl shadow-md">Generar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="match-modal" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm hidden z-[70] flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="clean-card max-w-xs w-full p-6 text-center transform scale-95 transition-transform" id="match-modal-content">
+            <h3 class="font-bold text-slate-900 mb-6 text-sm uppercase tracking-wider">Cargar Resultado</h3>
+            <form onsubmit="app.updateMatchScore(event)">
+                <input type="hidden" id="match-tour-id"><input type="hidden" id="match-id">
+                <div class="flex justify-between items-center gap-2 mb-6">
+                    <div class="flex-1">
+                        <label id="lbl-p1" class="block text-[10px] font-bold text-slate-400 mb-1 truncate uppercase">P1</label>
+                        <input type="number" id="score-p1" min="0" required class="w-full text-center rounded-xl bg-slate-50 py-3 font-black text-xl outline-none text-ocean-600">
+                    </div>
+                    <span class="font-black text-slate-200 text-sm mt-3">VS</span>
+                    <div class="flex-1">
+                        <label id="lbl-p2" class="block text-[10px] font-bold text-slate-400 mb-1 truncate uppercase">P2</label>
+                        <input type="number" id="score-p2" min="0" required class="w-full text-center rounded-xl bg-slate-50 py-3 font-black text-xl outline-none text-ocean-600">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-sm">Guardar y Avanzar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script SPA Completo -->
+    <script>
+        const app = {
+            state: { users: [], tournaments: [], currentUser: null, chartInstance: null },
+
+            // INICIALIZACIÓN
+            init: function() {
+                this.loadData();
+                this.checkAuth();
+                this.setupHeroCarousel();
+                this.navigate('home');
+            },
+
+            loadData: function() {
+                const storedUsers = localStorage.getItem('smanager_users_v3');
+                const storedTours = localStorage.getItem('smanager_tours_v3');
+                
+                if (!storedUsers) {
+                    this.state.users = this.getMockUsers();
+                    localStorage.setItem('smanager_users_v3', JSON.stringify(this.state.users));
+                } else { this.state.users = JSON.parse(storedUsers); }
+
+                if (!storedTours) { this.state.tournaments = []; } 
+                else { this.state.tournaments = JSON.parse(storedTours); }
+            },
+
+            saveData: function() {
+                localStorage.setItem('smanager_users_v3', JSON.stringify(this.state.users));
+                localStorage.setItem('smanager_tours_v3', JSON.stringify(this.state.tournaments));
+            },
+
+            getMockUsers: function() {
+                const mock = [{ id: "0", role: "admin", email: "admin", password: "admin123", fullName: "Administrador" }];
+                const courses = ["5A", "6B", "4C", "1A"];
+                const sports = ["Fútbol", "Básquet", "Tenis", "Vóley", "Ciclismo", "Ajedrez"];
+                
+                for(let i=1; i<=12; i++) {
+                    mock.push({
+                        id: i.toString(), role: "student", email: `u${i}@m.com`, password: "123", 
+                        fullName: `Atleta ${i}`, course: courses[i%4], sport: sports[i%6], 
+                        weight: 65 + i, height: 1.60 + (i*0.02),
+                        stats: { totalPoints: Math.floor(Math.random()*150)+10, matchesPlayed: Math.floor(Math.random()*10), history: [{date: "Mes 1", points: 10}, {date: "Mes 2", points: Math.floor(Math.random()*100)}] }
+                    });
+                }
+                return mock;
+            },
+
+            // CARRUSEL
+            setupHeroCarousel: function() {
+                const images = [
+                    "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=400&q=80", // Futbol
+                    "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=400&q=80", // Basquet
+                    "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=400&q=80", // Ciclismo
+                    "https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=400&q=80", // Ajedrez
+                    "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=400&q=80", // Tenis
+                ];
+                
+                let html = '';
+                // Repetimos 3 veces para el efecto continuo de marquee
+                for(let j=0; j<3; j++) {
+                    images.forEach(src => {
+                        html += `<div class="mx-3 flex-shrink-0 w-48 h-32 rounded-2xl overflow-hidden shadow-sm border border-slate-100 relative group"><img src="${src}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Sport"><div class="absolute inset-0 bg-slate-900/10 group-hover:bg-transparent transition-colors"></div></div>`;
+                    });
+                }
+                document.getElementById('hero-carousel').innerHTML = html;
+            },
+
+            // LÓGICAS MATEMÁTICAS
+            calculateBMI: function(weight, height) {
+                const imc = weight / (height * height);
+                let cat = '', cls = '';
+                if (imc < 18.5) { cat = 'Bajo peso'; cls = 'bg-slate-100 text-slate-500'; } 
+                else if (imc <= 24.9) { cat = 'Normal'; cls = 'bg-teal-100 text-teal-700'; } 
+                else { cat = 'Sobrepeso'; cls = 'bg-orange-100 text-orange-700'; }
+                return { value: imc.toFixed(1), category: cat, colorClass: cls };
+            },
+
+            // NAVEGACIÓN
+            navigate: function(viewId, param = null) {
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                document.getElementById(`view-${viewId}`).classList.add('active');
+                if (viewId === 'home') this.renderHome();
+                if (viewId === 'tournaments') this.renderTournamentsList();
+                if (viewId === 'bracket') this.renderBracketView(param);
+                if (viewId === 'profile') this.renderProfile(param);
+                if (viewId === 'admin') this.renderAdmin();
+                this.updateNavbar();
+            },
+
+            updateNavbar: function() {
+                const nav = document.getElementById('nav-auth-links');
+                if (this.state.currentUser) {
+                    nav.innerHTML = `
+                        ${this.state.currentUser.role === 'admin' ? 
+                            `<button onclick="app.navigate('admin')" class="text-xs font-bold bg-slate-900 text-white px-3 py-1.5 rounded-lg">Admin</button>` : 
+                            `<button onclick="app.navigate('profile', '${this.state.currentUser.id}')" class="text-xs font-bold text-ocean-600 bg-ocean-50 px-3 py-1.5 rounded-lg"><i class="fas fa-user mr-1"></i> Perfil</button>`
+                        }
+                        <button onclick="app.logout()" class="text-slate-400 hover:text-red-500 ml-2"><i class="fas fa-sign-out-alt"></i></button>
+                    `;
+                } else {
+                    nav.innerHTML = `<button onclick="app.navigate('auth')" class="text-xs font-bold bg-slate-900 text-white px-4 py-2 rounded-xl shadow-sm hover:bg-slate-800 transition-colors">Ingresar</button>`;
+                }
+            },
+
+            // RENDER: INICIO Y MÓDULOS NUEVOS
+            renderHome: function() {
+                const students = this.state.users.filter(u => u.role === 'student');
+                
+                // Módulo Global
+                document.getElementById('dash-total-students').innerText = students.length;
+                document.getElementById('dash-total-pts').innerText = students.reduce((sum, s) => sum + s.stats.totalPoints, 0);
+
+                // Módulo Averages
+                const courseStats = {};
+                students.forEach(s => {
+                    if(!courseStats[s.course]) courseStats[s.course] = { pts: 0, count: 0 };
+                    courseStats[s.course].pts += s.stats.totalPoints;
+                    courseStats[s.course].count++;
+                });
+                const avgHtml = Object.keys(courseStats)
+                    .map(c => ({ c: c, avg: (courseStats[c].pts / courseStats[c].count).toFixed(1) }))
+                    .sort((a,b) => b.avg - a.avg)
+                    .slice(0,3)
+                    .map((item, i) => `
+                        <li class="flex justify-between items-center bg-slate-50 p-2 rounded-lg">
+                            <span class="text-sm font-bold text-slate-700"><span class="text-slate-300 mr-2">#${i+1}</span>${item.c}</span>
+                            <span class="text-xs font-bold text-ocean-600 bg-ocean-50 px-2 py-1 rounded">${item.avg} pts</span>
+                        </li>
+                    `).join('');
+                document.getElementById('course-avg-list').innerHTML = avgHtml || '<li class="text-xs text-slate-400">Sin datos</li>';
+
+                // Módulo Calendario
+                const cal = document.getElementById('dash-calendar');
+                if(this.state.tournaments.length === 0) {
+                    cal.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">No hay torneos programados</div>';
+                } else {
+                    cal.innerHTML = this.state.tournaments.slice(-3).map(t => `
+                        <div class="flex items-center gap-3 cursor-pointer group" onclick="app.navigate('bracket', '${t.id}')">
+                            <div class="w-2 h-2 rounded-full ${t.status==='Completado'?'bg-slate-300':'bg-teal-400 animate-pulse'}"></div>
+                            <div class="flex-1 border-b border-slate-50 pb-2 group-hover:border-slate-200 transition-colors">
+                                <p class="text-sm font-bold text-slate-700">${t.name}</p>
+                                <p class="text-[10px] text-slate-400 uppercase tracking-wider">${t.status} • ${t.participantsCount} Jugadores</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Módulo Rankings por Deporte
+                const rCont = document.getElementById('rankings-container');
+                rCont.innerHTML = '';
+                const sports = {};
+                students.forEach(s => { if (!sports[s.sport]) sports[s.sport] = []; sports[s.sport].push(s); });
+
+                let delay = 0.4;
+                for (const [sport, players] of Object.entries(sports)) {
+                    const top = players.sort((a, b) => b.stats.totalPoints - a.stats.totalPoints).slice(0, 3);
+                    
+                    let html = `
+                        <div class="clean-card p-0 flex flex-col h-full animate-fade-in-up" style="animation-delay: ${delay}s">
+                            <div class="px-5 py-4 border-b border-slate-50 flex items-center justify-between bg-slate-50/50 rounded-t-3xl">
+                                <h3 class="font-bold text-slate-700 uppercase tracking-wider text-xs">${sport}</h3>
+                            </div>
+                            <ul class="p-2 flex-grow">
+                    `;
+                    top.forEach((p, i) => {
+                        html += `
+                            <li class="px-3 py-2 hover:bg-slate-50 rounded-xl transition cursor-pointer flex items-center justify-between" onclick="app.navigate('profile', '${p.id}')">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs font-bold ${i===0?'text-ocean-500':'text-slate-300'}">${i + 1}.</span>
+                                    <p class="text-sm font-semibold text-slate-600">${p.fullName}</p>
+                                </div>
+                                <span class="font-black text-slate-800 text-xs">${p.stats.totalPoints}</span>
+                            </li>
+                        `;
+                    });
+                    html += `</ul></div>`;
+                    rCont.innerHTML += html;
+                    delay += 0.1;
+                }
+            },
+
+            renderProfile: function(userId) {
+                const user = this.state.users.find(u => u.id === userId);
+                if (!user) return this.navigate('home');
+                
+                document.getElementById('profile-content').classList.remove('hidden');
+                document.getElementById('prof-name').innerText = user.fullName;
+                document.getElementById('prof-course-sport').innerText = `${user.course} • ${user.sport}`;
+                document.getElementById('prof-pts').innerText = user.stats.totalPoints;
+                document.getElementById('prof-matches').innerText = user.stats.matchesPlayed;
+
+                const bmi = this.calculateBMI(user.weight, user.height);
+                document.getElementById('prof-imc-value').innerText = bmi.value;
+                document.getElementById('prof-imc-badge').className = `text-[10px] font-bold px-2 py-1 rounded shadow-sm ${bmi.colorClass}`;
+                document.getElementById('prof-imc-badge').innerText = bmi.category;
+
+                if(this.state.chartInstance) this.state.chartInstance.destroy();
+                const ctx = document.getElementById('performanceChart').getContext('2d');
+                this.state.chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: user.stats.history.map(h => h.date),
+                        datasets: [{
+                            data: user.stats.history.map(h => h.points),
+                            borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.05)',
+                            borderWidth: 2, pointBackgroundColor: '#0f172a', fill: true, tension: 0.4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x:{grid:{display:false}}, y:{border:{display:false}} } }
+                });
+            },
+
+            // TORNEOS Y BRACKETS
+            renderTournamentsList: function() {
+                const container = document.getElementById('tournaments-list');
+                container.innerHTML = '';
+                if(this.state.tournaments.length === 0) return container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">Base de datos vacía</div>`;
+
+                this.state.tournaments.forEach((t, i) => {
+                    const statusClass = t.status === 'Completado' ? 'text-slate-400 bg-slate-100' : 'text-teal-700 bg-teal-50';
+                    container.innerHTML += `
+                        <div class="clean-card p-6 flex flex-col justify-between animate-fade-in-up group cursor-pointer" style="animation-delay: ${i*0.1}s" onclick="app.navigate('bracket', '${t.id}')">
+                            <div class="mb-6">
+                                <span class="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider ${statusClass}">${t.status}</span>
+                                <h3 class="font-black text-xl text-slate-800 mt-3 group-hover:text-ocean-600 transition-colors">${t.name}</h3>
+                                <p class="text-xs text-slate-400 mt-1">${t.participantsCount} Jugadores</p>
+                            </div>
+                            <div class="text-right text-xs font-bold text-slate-300 group-hover:text-ocean-500 transition-colors">Ver Llave <i class="fas fa-arrow-right ml-1"></i></div>
+                        </div>
+                    `;
+                });
+            },
+
+            generateTournament: function(e) {
+                e.preventDefault();
+                const name = document.getElementById('new-tour-name').value;
+                const size = parseInt(document.getElementById('new-tour-size').value);
+                const students = this.state.users.filter(u => u.role === 'student');
+                
+                if(students.length < size) return this.showToast(`Insuficientes alumnos (${size} requeridos)`, 'error');
+                
+                const participants = students.sort(() => 0.5 - Math.random()).slice(0, size).map(s => ({ id: s.id, name: s.fullName }));
+                const matches = [];
+                let matchId = 0;
+                const totalRounds = Math.log2(size);
+                
+                let pIndex = 0;
+                for(let i=0; i<size/2; i++) {
+                    matches.push({ id: matchId++, round: 1, p1: participants[pIndex], p2: participants[pIndex+1], score1: null, score2: null, winner: null });
+                    pIndex += 2;
+                }
+                
+                let inRound = size / 4;
+                for(let r=2; r<=totalRounds; r++) {
+                    for(let i=0; i<inRound; i++) matches.push({ id: matchId++, round: r, p1: null, p2: null, score1: null, score2: null, winner: null });
+                    inRound /= 2;
+                }
+
+                const newTour = { id: 'TRN-' + Date.now(), name, status: 'En Progreso', participantsCount: size, matches, totalRounds };
+                this.state.tournaments.push(newTour);
+                this.saveData();
+                this.closeModal('tournament-modal');
+                this.navigate('bracket', newTour.id);
+            },
+
+            renderBracketView: function(tourId) {
+                const tour = this.state.tournaments.find(t => t.id === tourId);
+                if(!tour) return this.navigate('tournaments');
+
+                document.getElementById('bracket-title').innerText = tour.name;
+                document.getElementById('bracket-status').innerText = tour.status;
+
+                const area = document.getElementById('bracket-render-area');
+                area.innerHTML = '';
+                const rounds = {};
+                tour.matches.forEach(m => { if(!rounds[m.round]) rounds[m.round] = []; rounds[m.round].push(m); });
+                const isAdmin = this.state.currentUser?.role === 'admin';
+
+                for(let r=1; r<=tour.totalRounds; r++) {
+                    const col = document.createElement('div');
+                    col.className = 'bracket-round';
+                    let rName = r === tour.totalRounds ? "Final" : (r === tour.totalRounds - 1 ? "Semi" : "Ronda " + r);
+
+                    let html = `<h4 class="text-center font-bold text-slate-300 text-[10px] uppercase mb-4 tracking-widest">${rName}</h4><div class="flex-grow flex flex-col justify-around">`;
+
+                    rounds[r].forEach(m => {
+                        const clk = isAdmin && m.p1 && m.p2 && !m.winner ? `cursor-pointer border-ocean-200 hover:border-ocean-500` : '';
+                        const evt = isAdmin && m.p1 && m.p2 && !m.winner ? `onclick="app.openMatchModal('${tour.id}', ${m.id})"` : '';
+                        
+                        html += `
+                            <div class="bracket-match ${clk} ${r < tour.totalRounds ? 'connector-right' : ''}" ${evt}>
+                                <div class="match-player ${m.winner?.id === m.p1?.id ? 'winner' : ''}"><span class="truncate pr-4">${m.p1 ? m.p1.name : '-'}</span><span class="match-score">${m.score1??'-'}</span></div>
+                                <div class="match-player ${m.winner?.id === m.p2?.id ? 'winner' : ''}"><span class="truncate pr-4">${m.p2 ? m.p2.name : '-'}</span><span class="match-score">${m.score2??'-'}</span></div>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                    col.innerHTML = html;
+                    
+                    if(r < tour.totalRounds) {
+                        const lines = document.createElement('div');
+                        lines.className = 'absolute right-[-1.5rem] top-0 bottom-0 flex flex-col justify-around py-10 pointer-events-none';
+                        for(let i=0; i<rounds[r].length/2; i++) lines.innerHTML += `<div class="w-px bg-slate-200" style="height: calc(100% / ${rounds[r].length/2} / 2)"></div>`;
+                    }
+                    area.appendChild(col);
+
+                    if (r === tour.totalRounds) {
+                        const champCol = document.createElement('div');
+                        champCol.className = 'bracket-round justify-center ml-4';
+                        if (rounds[r][0].winner) {
+                            champCol.innerHTML = `
+                                <h4 class="text-center font-bold text-slate-300 text-[10px] uppercase mb-4 tracking-widest">Campeón</h4>
+                                <div class="clean-card text-center p-6 border-2 border-ocean-400 bg-ocean-50 shadow-lg transform scale-110">
+                                    <div class="text-3xl text-ocean-500 mb-2"><i class="fas fa-crown"></i></div>
+                                    <h3 class="font-black text-slate-800">${rounds[r][0].winner.name}</h3>
+                                </div>`;
+                        }
+                        area.appendChild(champCol);
+                    }
+                }
+            },
+
+            updateMatchScore: function(e) {
+                e.preventDefault();
+                const tourId = document.getElementById('match-tour-id').value;
+                const matchId = parseInt(document.getElementById('match-id').value);
+                const s1 = parseInt(document.getElementById('score-p1').value);
+                const s2 = parseInt(document.getElementById('score-p2').value);
+
+                if(s1 === s2) return this.showToast('Sin empates.', 'error');
+
+                const tour = this.state.tournaments.find(t => t.id === tourId);
+                const match = tour.matches.find(m => m.id === matchId);
+                match.score1 = s1; match.score2 = s2;
+                match.winner = s1 > s2 ? match.p1 : match.p2;
+
+                if (match.round < tour.totalRounds) {
+                    const idx = tour.matches.filter(m=>m.round===match.round).findIndex(m=>m.id === match.id);
+                    const nxtMatch = tour.matches.filter(m=>m.round===match.round+1)[Math.floor(idx/2)];
+                    if (nxtMatch) { idx % 2 === 0 ? nxtMatch.p1 = match.winner : nxtMatch.p2 = match.winner; }
+                } else { tour.status = 'Completado'; }
+
+                const user = this.state.users.find(u => u.id === match.winner.id);
+                if (user) { user.stats.matchesPlayed++; user.stats.totalPoints += 15; }
+
+                this.saveData(); this.closeModal('match-modal');
+                this.renderBracketView(tourId);
+            },
+
+            // ADMIN
+            renderAdmin: function() {
+                if (this.state.currentUser?.role !== 'admin') return this.navigate('home');
+                const tbody = document.getElementById('admin-table-body');
+                tbody.innerHTML = this.state.users.filter(u => u.role === 'student').map(s => `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
+                        <td class="px-6 py-3"><div class="font-bold text-slate-700">${s.fullName}</div><div class="text-[10px] text-slate-400">${s.course}</div></td>
+                        <td class="px-6 py-3 text-xs font-semibold text-slate-500">${s.sport}</td>
+                        <td class="px-6 py-3 text-center font-black text-slate-800">${s.stats.totalPoints}</td>
+                        <td class="px-6 py-3 text-right"><button onclick="app.openAdminModal('${s.id}')" class="text-ocean-600 hover:text-ocean-800 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Editar</button></td>
+                    </tr>
+                `).join('');
+            },
+
+            // AUTH & MODALS
+            openModal: function(id) {
+                const modal = document.getElementById(id), content = document.getElementById(id+'-content');
+                modal.classList.remove('hidden');
+                setTimeout(() => { modal.classList.remove('opacity-0'); content.classList.remove('scale-95'); }, 10);
+            },
+            closeModal: function(id) {
+                const modal = document.getElementById(id), content = document.getElementById(id+'-content');
+                modal.classList.add('opacity-0'); content.classList.add('scale-95');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            },
+            
+            openMatchModal: function(tId, mId) {
+                const match = this.state.tournaments.find(t=>t.id===tId).matches.find(m=>m.id===mId);
+                document.getElementById('match-tour-id').value = tId; document.getElementById('match-id').value = mId;
+                document.getElementById('lbl-p1').innerText = match.p1.name; document.getElementById('lbl-p2').innerText = match.p2.name;
+                document.getElementById('score-p1').value = ''; document.getElementById('score-p2').value = '';
+                this.openModal('match-modal');
+            },
+
+            openAdminModal: function(userId) {
+                document.getElementById('modal-user-id').value = userId;
+                document.getElementById('modal-add-pts').value = 0;
+                this.openModal('admin-modal');
+            },
+
+            handleUpdateStats: function(e) {
+                e.preventDefault();
+                const user = this.state.users.find(u => u.id === document.getElementById('modal-user-id').value);
+                const pts = parseInt(document.getElementById('modal-add-pts').value) || 0;
+                if (pts > 0) {
+                    user.stats.totalPoints += pts;
+                    const mName = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][new Date().getMonth()];
+                    const last = user.stats.history[user.stats.history.length - 1];
+                    if (last && last.date === mName) last.points = user.stats.totalPoints;
+                    else user.stats.history.push({ date: mName, points: user.stats.totalPoints });
+                }
+                this.saveData(); this.closeModal('admin-modal'); this.renderAdmin();
+                this.showToast('Actualizado', 'success');
+            },
+
+            checkAuth: function() {
+                const s = sessionStorage.getItem('smanager_auth_v3');
+                if (s) this.state.currentUser = JSON.parse(s);
+            },
+            switchAuthTab: function(tab) {
+                document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+                document.getElementById('form-register').classList.toggle('hidden', tab === 'login');
+                const on = "flex-1 py-4 text-sm font-bold text-center transition text-ocean-600 border-b-2 border-ocean-600 bg-white";
+                const off = "flex-1 py-4 text-sm font-bold text-center transition text-slate-400 hover:text-slate-600 border-b-2 border-transparent bg-slate-50/50";
+                document.getElementById('tab-login').className = tab === 'login' ? on : off;
+                document.getElementById('tab-register').className = tab === 'register' ? on : off;
+            },
+            handleLogin: function(e) {
+                e.preventDefault();
+                const user = this.state.users.find(u => u.email === document.getElementById('login-email').value && u.password === document.getElementById('login-pass').value);
+                if (user) {
+                    this.state.currentUser = user; sessionStorage.setItem('smanager_auth_v3', JSON.stringify(user));
+                    this.navigate(user.role === 'admin' ? 'admin' : 'profile', user.id);
+                } else this.showToast('Datos erróneos.', 'error');
+            },
+            handleRegister: function(e) {
+                e.preventDefault();
+                const email = document.getElementById('reg-email').value;
+                if (this.state.users.some(u => u.email === email)) return this.showToast('Usuario existente', 'error');
+
+                const newUser = {
+                    id: Date.now().toString(), role: 'student', email, password: document.getElementById('reg-pass').value,
+                    fullName: document.getElementById('reg-name').value, course: document.getElementById('reg-course').value,
+                    sport: document.getElementById('reg-sport').value, weight: parseFloat(document.getElementById('reg-weight').value),
+                    height: parseFloat(document.getElementById('reg-height').value),
+                    stats: { totalPoints: 0, matchesPlayed: 0, history: [{date: "Inicio", points: 0}] }
+                };
+
+                this.state.users.push(newUser); this.saveData();
+                this.state.currentUser = newUser; sessionStorage.setItem('smanager_auth_v3', JSON.stringify(newUser));
+                this.navigate('profile', newUser.id);
+            },
+            logout: function() { this.state.currentUser = null; sessionStorage.clear(); this.navigate('home'); },
+            showToast: function(msg, type = 'success') {
+                const c = document.getElementById('toast-container'), t = document.createElement('div');
+                t.className = `toast ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+                t.innerHTML = msg; c.appendChild(t);
+                setTimeout(() => t.classList.add('show'), 10);
+                setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>

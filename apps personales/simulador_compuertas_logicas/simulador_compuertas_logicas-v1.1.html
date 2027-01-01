@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Compuertas Lógicas</title>
+    <style>
+        /* Paleta de colores y variables globales */
+        :root {
+            --bg-color: #0f172a;        /* Fondo principal oscuro */
+            --panel-bg: #1e293b;        /* Fondo del panel */
+            --text-main: #f8fafc;       /* Texto principal */
+            --text-muted: #94a3b8;      /* Texto secundario */
+            --accent: #3b82f6;          /* Color de acento (azul) */
+            --led-off: #334155;         /* LED apagado */
+            --led-on: #22c55e;          /* LED encendido (verde) */
+            --led-glow: rgba(34, 197, 94, 0.6); /* Resplandor del LED */
+        }
+
+        /* Estilos base */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Contenedor principal (Dashboard) */
+        .dashboard {
+            background-color: var(--panel-bg);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            transition: all 0.3s ease;
+        }
+
+        /* Selector de compuertas (Tabs) */
+        .gate-selector {
+            display: flex;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .gate-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .gate-btn.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .gate-btn:hover:not(.active) {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .header {
+            text-align: center;
+            min-height: 80px; /* Evita saltos de layout al cambiar texto */
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            color: #e2e8f0;
+            transition: color 0.3s ease;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        /* Sección de controles (Entradas y Salida) */
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .inputs-section {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding-right: 30px;
+            justify-content: center;
+        }
+
+        .output-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        /* Controles individuales */
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 50px;
+            opacity: 1;
+            overflow: hidden;
+        }
+
+        /* Clase para ocultar suavemente la Entrada B */
+        .control-group.hidden {
+            max-height: 0;
+            opacity: 0;
+            margin-top: -25px;
+            pointer-events: none;
+        }
+
+        .control-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        /* Estilo del Interruptor (Toggle Switch) */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #475569;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 34px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px var(--accent);
+        }
+
+        /* Símbolo Lógico */
+        .logic-symbol-container {
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .logic-symbol {
+            height: 100%;
+            width: auto;
+            transition: all 0.3s ease;
+        }
+
+        /* Estilo del LED indicador */
+        .led-container {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0f172a;
+            border-radius: 50%;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.6), 
+                        0 2px 4px rgba(255,255,255,0.05);
+        }
+
+        .led {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--led-off);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .led.active {
+            background-color: var(--led-on);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.4), 
+                        0 0 20px var(--led-glow), 
+                        0 0 40px var(--led-glow);
+        }
+
+        .out-label {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-main);
+            letter-spacing: 2px;
+        }
+
+        /* Tabla de verdad */
+        .truth-table-container {
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        tr.active-row {
+            background-color: rgba(59, 130, 246, 0.15);
+            color: var(--accent);
+            font-weight: bold;
+            transition: background-color 0.2s ease;
+        }
+
+        /* Responsive para móviles */
+        @media (max-width: 500px) {
+            .panel-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .inputs-section {
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                padding-right: 0;
+                padding-bottom: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        
+        <!-- Pestañas de Selección -->
+        <div class="gate-selector">
+            <button class="gate-btn active" data-gate="AND">AND</button>
+            <button class="gate-btn" data-gate="OR">OR</button>
+            <button class="gate-btn" data-gate="NOT">NOT</button>
+        </div>
+
+        <div class="header">
+            <h1 id="gateTitle">Compuerta AND</h1>
+            <p id="gateDesc">La salida (OUT) se enciende únicamente cuando A y B están activos.</p>
+        </div>
+
+        <div class="panel-grid">
+            <!-- Sección de Entradas -->
+            <div class="inputs-section">
+                <div class="control-group" id="groupA">
+                    <span class="control-label">Entrada A</span>
+                    <label class="switch">
+                        <input type="checkbox" id="inputA">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="control-group" id="groupB">
+                    <span class="control-label">Entrada B</span>
+                    <label class="switch">
+                        <input type="checkbox" id="inputB">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Sección de Salida -->
+            <div class="output-section">
+                <!-- Símbolos Dinámicos SVG -->
+                <div class="logic-symbol-container" id="symbolContainer">
+                    <!-- Los SVGs se insertan mediante JS -->
+                </div>
+
+                <div class="led-container">
+                    <div class="led" id="ledIndicator"></div>
+                </div>
+                <span class="out-label">OUT</span>
+            </div>
+        </div>
+
+        <!-- Tabla de verdad dinámica -->
+        <div class="truth-table-container">
+            <table id="truthTable">
+                <thead id="tableHead">
+                    <!-- Se llena con JS -->
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Se llena con JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Referencias a los elementos del DOM
+        const inputA = document.getElementById('inputA');
+        const inputB = document.getElementById('inputB');
+        const groupB = document.getElementById('groupB');
+        const ledIndicator = document.getElementById('ledIndicator');
+        const gateTitle = document.getElementById('gateTitle');
+        const gateDesc = document.getElementById('gateDesc');
+        const gateBtns = document.querySelectorAll('.gate-btn');
+        const tableHead = document.getElementById('tableHead');
+        const tableBody = document.getElementById('tableBody');
+        const symbolContainer = document.getElementById('symbolContainer');
+
+        let currentGate = 'AND';
+
+        // Configuración y datos de cada compuerta lógica
+        const gatesConfig = {
+            'AND': {
+                title: 'Compuerta AND',
+                desc: 'La salida (OUT) se enciende únicamente cuando A y B están activos.',
+                inputs: 2,
+                symbol: `<svg viewBox="0 0 60 40" class="logic-symbol"><path d="M 15 5 L 30 5 A 15 15 0 0 1 30 35 L 15 35 Z" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="0" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="2.5"/><line x1="0" y1="28" x2="15" y2="28" stroke="currentColor" stroke-width="2.5"/><line x1="45" y1="20" x2="60" y2="20" stroke="currentColor" stroke-width="2.5"/></svg>`,
+                evaluate: (a, b) => a && b,
+                table: [
+                    { inputs: [0, 0], out: 0 },
+                    { inputs: [0, 1], out: 0 },
+                    { inputs: [1, 0], out: 0 },
+                    { inputs: [1, 1], out: 1 }
+                ]
+            },
+            'OR': {
+                title: 'Compuerta OR',
+                desc: 'La salida (OUT) se enciende si al menos una entrada (A o B) está activa.',
+                inputs: 2,
+                symbol: `<svg viewBox="0 0 60 40" class="logic-symbol"><path d="M 12 5 Q 22 20 12 35 Q 38 35 48 20 Q 38 5 12 5" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="0" y1="12" x2="14" y2="12" stroke="currentColor" stroke-width="2.5"/><line x1="0" y1="28" x2="14" y2="28" stroke="currentColor" stroke-width="2.5"/><line x1="48" y1="20" x2="60" y2="20" stroke="currentColor" stroke-width="2.5"/></svg>`,
+                evaluate: (a, b) => a || b,
+                table: [
+                    { inputs: [0, 0], out: 0 },
+                    { inputs: [0, 1], out: 1 },
+                    { inputs: [1, 0], out: 1 },
+                    { inputs: [1, 1], out: 1 }
+                ]
+            },
+            'NOT': {
+                title: 'Compuerta NOT',
+                desc: 'Inversor: La salida (OUT) es opuesta a la entrada. Se enciende si A está apagada.',
+                inputs: 1,
+                symbol: `<svg viewBox="0 0 60 40" class="logic-symbol"><polygon points="18,5 18,35 40,20" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="44" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="0" y1="20" x2="18" y2="20" stroke="currentColor" stroke-width="2.5"/><line x1="48" y1="20" x2="60" y2="20" stroke="currentColor" stroke-width="2.5"/></svg>`,
+                evaluate: (a) => !a,
+                table: [
+                    { inputs: [0], out: 1 },
+                    { inputs: [1], out: 0 }
+                ]
+            }
+        };
+
+        // Función para renderizar la tabla de verdad según la compuerta activa
+        function renderTruthTable(config) {
+            // Renderizar encabezados
+            let theadHTML = '<tr>';
+            if (config.inputs === 2) {
+                theadHTML += '<th>Entrada A</th><th>Entrada B</th>';
+            } else {
+                theadHTML += '<th>Entrada A</th>';
+            }
+            theadHTML += '<th>Salida</th></tr>';
+            tableHead.innerHTML = theadHTML;
+
+            // Renderizar filas
+            let tbodyHTML = '';
+            config.table.forEach((row) => {
+                // Crear un ID único para la fila basado en sus entradas
+                const rowId = 'row-' + row.inputs.join('');
+                tbodyHTML += `<tr id="${rowId}">`;
+                row.inputs.forEach(val => {
+                    tbodyHTML += `<td>${val}</td>`;
+                });
+                tbodyHTML += `<td>${row.out}</td></tr>`;
+            });
+            tableBody.innerHTML = tbodyHTML;
+        }
+
+        // Función para cambiar de compuerta
+        function changeGate(gateName) {
+            currentGate = gateName;
+            const config = gatesConfig[gateName];
+
+            // Actualizar botones de pestañas
+            gateBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.gate === gateName);
+            });
+
+            // Actualizar Textos y Símbolo
+            gateTitle.textContent = config.title;
+            gateDesc.textContent = config.desc;
+            symbolContainer.innerHTML = config.symbol;
+
+            // Mostrar/Ocultar Entrada B
+            if (config.inputs === 1) {
+                groupB.classList.add('hidden');
+            } else {
+                groupB.classList.remove('hidden');
+            }
+
+            // Actualizar Tabla y re-evaluar la lógica
+            renderTruthTable(config);
+            evaluarCompuerta();
+        }
+
+        // Función principal para evaluar la lógica y actualizar la UI
+        function evaluarCompuerta() {
+            const config = gatesConfig[currentGate];
+            const stateA = inputA.checked;
+            const stateB = inputB.checked;
+
+            // Evaluar lógica dinámica
+            const output = config.evaluate(stateA, stateB);
+
+            // Actualizar la luz LED
+            if (output) {
+                ledIndicator.classList.add('active');
+            } else {
+                ledIndicator.classList.remove('active');
+            }
+
+            // Actualizar fila activa en la tabla de verdad
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(row => row.classList.remove('active-row'));
+
+            // Construir la clave para buscar la fila activa
+            let key = (stateA ? '1' : '0');
+            if (config.inputs === 2) {
+                key += (stateB ? '1' : '0');
+            }
+            
+            const activeRow = document.getElementById('row-' + key);
+            if (activeRow) {
+                activeRow.classList.add('active-row');
+            }
+        }
+
+        // Agregar Event Listeners a los interruptores
+        inputA.addEventListener('change', evaluarCompuerta);
+        inputB.addEventListener('change', evaluarCompuerta);
+
+        // Agregar Event Listeners a los botones del menú
+        gateBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                changeGate(e.target.dataset.gate);
+            });
+        });
+
+        // Inicializar simulador al cargar
+        changeGate('AND');
+
+    </script>
+</body>
+</html>

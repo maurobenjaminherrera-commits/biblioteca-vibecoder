@@ -1,0 +1,5 @@
+Diseña y mejora la estética de un simulador interactivo de una compuerta lógica AND. El sistema debe incluir dos interruptores (switches) claramente visibles que representen las entradas (A y B), con estados visuales modernos (colores suaves, animaciones sutiles al activarse/desactivarse).
+Incorpora una luz indicadora (tipo LED) que muestre el resultado de la compuerta AND: debe encenderse únicamente cuando ambos interruptores estén activados. La luz debe tener un efecto visual atractivo (brillo, transición suave, resplandor).
+El diseño general debe ser limpio, moderno y minimalista, con una interfaz intuitiva. Usa una paleta de colores coherente (modo oscuro o claro), sombras suaves, bordes redondeados y tipografía legible. Añade microinteracciones (animaciones al hacer clic, transiciones suaves).
+Si es posible, organiza los elementos como un pequeño panel electrónico o dashboard tecnológico. Incluye etiquetas claras para entradas (A, B) y salida (OUT).
+El resultado debe ser visualmente atractivo, fácil de entender para principiantes y funcional como herramienta educativa interactiva.

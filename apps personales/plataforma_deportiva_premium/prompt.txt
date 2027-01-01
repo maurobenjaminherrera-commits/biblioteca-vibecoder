@@ -1,0 +1,26 @@
+Actúa como un desarrollador web Full Stack experto. Tu tarea es desarrollar una aplicación web de una sola página (SPA) para la gestión de actividades deportivas escolares utilizando HTML5, CSS (prefiero que uses Tailwind CSS mediante CDN para un diseño ágil y moderno) y JavaScript Vanilla.
+La aplicación no tendrá backend, por lo que debes usar localStorage de manera eficiente para manejar el almacenamiento y la persistencia de usuarios, cursos y estadísticas.
+1. Diseño y UI/UX:
+Utiliza una paleta de colores análoga cálida (tonos naranjas, corales, amarillos dorados y terracotas) combinada con un diseño moderno, limpio y con buen contraste.
+La interfaz debe ser responsive.
+2. Vistas Principales (Públicas):
+Inicio/Dashboard Público: Debe mostrar un ranking de los jugadores con más puntos divididos por deporte. También debe destacar claramente el "Curso/División" que tiene el promedio más alto de puntos en general.
+Vista de Perfil de Jugador: Al hacer clic en un jugador o curso, se deben ver sus estadísticas (horas de juego, partidos jugados) y un gráfico histórico de su rendimiento a lo largo del tiempo. Usa la librería Chart.js (vía CDN) para renderizar este gráfico de líneas o barras.
+3. Autenticación y Registro:
+Debe existir un sistema de Login y Registro.
+El formulario de registro de alumnos debe solicitar: Nombre completo, Curso/División, Deporte principal, Fecha de nacimiento, Peso (kg), Altura (m), y una breve descripción personal.
+Cálculo de IMC: Al momento de registrar o ver el perfil, el sistema debe calcular automáticamente el Índice de Masa Corporal (IMC) del jugador usando la fórmula peso / (altura * altura) y mostrar en qué categoría se encuentra (Bajo peso, Normal, Sobrepeso, etc.).
+4. Panel de Administrador:
+Debe existir una cuenta con rol "admin" (creada por defecto en el código).
+Al iniciar sesión como admin, se debe acceder a un panel exclusivo donde se pueda ver una tabla o cuadrícula con todos los alumnos registrados.
+El admin debe tener permisos para editar los datos personales de cualquier alumno y actualizar sus estadísticas deportivas (sumar horas de juego, agregar puntos hechos, sumar partidos jugados).
+Entregables:
+Proporciona el código completo en archivos separados (o bloques claros de código): index.html, styles.css (si agregas CSS extra a Tailwind) y app.js. Asegúrate de que el código JavaScript esté modularizado y de incluir datos de prueba (mock data) en el localStorage al cargar la página por primera vez para que las tablas y gráficos no aparezcan vacíos.
+Notas sobre la lógica matemática
+Para la parte del Índice de Masa Corporal (IMC) que solicitaste, el código generado utilizará la siguiente fórmula matemática estándar:
+$$\text{IMC} = \frac{\text{Peso (kg)}}{\text{Altura (m)}^2}$$
+El estándar de la OMS que el código debería aplicar para las categorías es:
+Menos de 18.5: Bajo peso
+18.5 a 24.9: Peso normal
+25.0 a 29.9: Sobrepeso
+30.0 o más: Obesidad

@@ -1,0 +1,25 @@
+Actúa como un experto Ingeniero de Audio Web y Compositor de Chiptune especializado en la arquitectura de sonido de la NES (Nintendo Entertainment System).
+
+Tu tarea es generar un archivo HTML único y autónomo (con CSS y JS incrustados) que reproduzca una recreación procedimental del tema "Overworld" de Super Mario Bros utilizando exclusivamente la Web Audio API. No uses archivos de audio externos.
+
+Requisitos Técnicos Estrictos:
+1. **Motores de Sonido (Osciladores):**
+   - Debes instanciar múltiples `OscillatorNode`.
+   - Usa `type: 'square'` para las dos voces principales (Melodía y Armonía) para replicar los canales de pulso originales de la NES.
+   - Usa `type: 'triangle'` para la línea de bajo.
+   - Usa un `ScriptProcessorNode` o un buffer de ruido blanco para simular el canal de percusión/ruido.
+
+2. **Física del Sonido (La "Estática" y Timbre):**
+   - Implementa envolventes ADSR (Attack, Decay, Sustain, Release) muy cortas y precisas usando `GainNode.gain.linearRampToValueAtTime`. El sonido debe ser "staccato" y seco, sin sustain largo.
+   - **Simulación de Reverb/Eco:** No uses nodos de delay estándar. En su lugar, simula la "reverberación de 8-bits" mediante la repetición rápida de notas a un volumen descendente o modificando ligeramente el 'release' de la onda cuadrada al final de las frases, emulando la caída de tensión del hardware original.
+
+3. **Secuenciación y Frecuencia:**
+   - La música debe respetar el tempo original (aprox 180-200 BPM, muy rápido).
+   - La lógica de cambio de frecuencia debe ser inmediata (sin glissando), saltando de una frecuencia exacta a otra para mantener la sensación robótica y cuadrada.
+   - Replica la síncopa característica de la melodía de Koji Kondo.
+
+4. **Interfaz:**
+   - Un botón de estilo "Retro" grande en el centro que diga "INSERT COIN / PLAY" para iniciar el AudioContext (necesario por políticas de navegadores).
+   - Visualización opcional: Un canvas simple que dibuje las ondas cuadradas en tiempo real mientras suena la música.
+
+El código debe estar libre de errores, optimizado y listo para ejecutarse en cualquier navegador moderno.

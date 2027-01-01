@@ -1,0 +1,43 @@
+Actúa como un desarrollador web Frontend experto en UI/UX.
+Necesito que programes un simulador interactivo de un sistema digital en un solo archivo (HTML, CSS y JavaScript integrados).
+1. Diseño Visual y Estilo (Referencia a seguir):
+
+Tema: Dark mode (fondo azul muy oscuro/negro, similar a un panel de control cibernético).
+Tipografía: Limpia, tipo sans-serif (ej. Roboto, Montserrat o similar).
+Colores de acento: Azul neón para los bordes de los paneles y las líneas de las compuertas, verde neón para los estados "activos" (1), y amarillo o blanco brillante para la salida cuando la luz está encendida.
+Layout: CSS Grid. Debe verse como un Dashboard con varios paneles redondeados con un borde azul sutil.
+2. Título del Dashboard:
+
+"SISTEMA DIGITAL: ILUMINACIÓN AUTOMÁTICA" (con un ícono de un escudo o una bombilla al lado).
+3. Paneles Requeridos:
+
+Panel 1: ENTRADAS (Izquierda superior)
+Debe contener 3 interruptores tipo toggle switch (similares a los de iOS pero adaptados al tema oscuro).
+Entrada 1: Interruptor manual (Ícono de un interruptor de pared).
+Entrada 2: Oscuridad (Ícono de una luna).
+Entrada 3: Movimiento (Ícono de una persona caminando).
+Los toggles deben cambiar a color verde cuando están en estado "1" (ON).
+Panel 2: SIMULACIÓN DE COMPUERTAS (Centro superior)
+Dibuja visualmente el circuito lógico (puedes usar SVG o CSS puro).
+Movimiento y Oscuridad entran a una compuerta AND.
+La salida de esa compuerta AND y el Interruptor manual entran a una compuerta OR.
+La salida de la compuerta OR va hacia la salida final (LUZ).
+Agrega pequeños indicadores (círculos) en las líneas que se iluminen de verde cuando por ahí pase un estado lógico "1".
+Panel 3: SALIDA (Derecha superior)
+Un ícono grande de una Bombilla de luz (Lightbulb).
+Texto: "LUZ APAGADA" (color gris/rojo) o "LUZ ENCENDIDA" (color amarillo brillante) dependiendo del estado.
+Un pequeño recuadro debajo que diga: "El sistema está ACTIVO" (en verde) o "INACTIVO".
+Panel 4: EXPRESIÓN BOOLEANA (Izquierda inferior)
+Muestra el texto: LUZ = INTERRUPTOR || (MOVIMIENTO && OSCURIDAD)
+Usa colores para resaltar cada variable en la ecuación.
+Panel 5: TABLA DE VERDAD (Centro inferior)
+Una tabla HTML clara con las columnas: INTERRUPTOR, OSCURIDAD, MOVIMIENTO, y LUZ.
+Debe contener las 8 combinaciones posibles (de 000 a 111).
+Usa JavaScript para resaltar (ej. con un fondo diferente) la fila exacta que coincide con el estado actual de los interruptores en el panel de entradas.
+Panel 6: ¿CÓMO FUNCIONA? (Derecha inferior)
+Texto explicativo: "La luz se enciende si el interruptor manual está activado (1), o si el sensor detecta oscuridad (1) y movimiento (1) al mismo tiempo."
+4. Lógica de JavaScript:
+
+El sistema debe ser 100% funcional. Al hacer clic en los toggles de entrada, se debe recalcular la salida en tiempo real.
+La fórmula es: Salida = Interruptor OR (Movimiento AND Oscuridad).
+Asegúrate de que la bombilla se "encienda" visualmente, las líneas del circuito SVG cambien de color simulando el flujo de la señal, y la tabla de verdad se actualice resaltando la fila correcta.

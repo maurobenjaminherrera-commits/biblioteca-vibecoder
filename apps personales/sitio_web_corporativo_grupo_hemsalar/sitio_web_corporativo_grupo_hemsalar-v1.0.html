@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grupo Hemsalar | Ingeniería y Desarrollos 2026</title>
+    
+    <!-- Fuentes: Montserrat (Títulos), Roboto (Cuerpo) y Noto Serif (Bio) -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Roboto:wght@300;400;500&family=Noto+Serif:italic,wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind & Lucide Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        antracita: '#0F0F0F',
+                        dorado: '#B8860B',
+                        industrial: '#D35400',
+                    },
+                    fontFamily: {
+                        sans: ['Roboto', 'sans-serif'],
+                        heading: ['Montserrat', 'sans-serif'],
+                        serif: ['Noto Serif', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .glass-nav {
+            background: rgba(15, 15, 15, 0.95);
+            backdrop-filter: blur(12px);
+        }
+        .modal {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .modal.active {
+            display: flex;
+            opacity: 1;
+        }
+        .footer-link {
+            position: relative;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            text-decoration-color: rgba(184, 134, 11, 0.3);
+            transition: all 0.3s ease;
+        }
+        .footer-link:hover {
+            text-decoration-color: #B8860B;
+            color: #B8860B;
+        }
+
+        /* Mobile Menu Transitions */
+        #mobile-menu {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #mobile-menu.open {
+            transform: translateX(0);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0F0F0F; }
+        ::-webkit-scrollbar-thumb { background: #B8860B; }
+    </style>
+</head>
+<body class="bg-white text-antracita font-sans overflow-x-hidden">
+
+    <!-- BOTÓN WHATSAPP FLOTANTE -->
+    <a href="https://wa.me/543804594746" target="_blank" rel="noopener noreferrer" class="fixed bottom-8 right-8 z-[100] bg-dorado text-white p-4 rounded-full shadow-2xl hover:scale-110 transition-transform active:scale-95">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </a>
+
+    <!-- NAVEGACIÓN PRINCIPAL -->
+    <header class="fixed w-full z-[90] py-5 glass-nav border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                <div class="w-10 h-10 bg-dorado flex items-center justify-center rotate-45">
+                    <span class="text-white font-black text-xl -rotate-45">H</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-white font-black text-xl tracking-[0.1em] uppercase">Grupo <span class="text-dorado">Hemsalar</span></span>
+                    <span class="text-[7px] text-white/40 tracking-[0.4em] uppercase font-bold">Excellence in Engineering</span>
+                </div>
+            </div>
+
+            <!-- Menú Desktop -->
+            <div class="hidden lg:flex items-center gap-10 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
+                <a href="#proyectos" class="hover:text-dorado transition-colors">Proyectos</a>
+                <a href="#servicios" class="hover:text-dorado transition-colors">Servicios</a>
+                <a href="#faq" class="hover:text-dorado transition-colors">Consultas</a>
+                <button onclick="toggleModal('modal-historia')" class="text-dorado border border-dorado/30 px-5 py-2 hover:bg-dorado hover:text-white transition-all">Nuestra Historia</button>
+            </div>
+            
+            <!-- Botón Menú Móvil -->
+            <button class="lg:hidden text-white p-2" id="mobile-menu-open-btn">
+                <i data-lucide="menu" class="w-8 h-8"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MENÚ MÓVIL OVERLAY -->
+    <div id="mobile-menu" class="fixed inset-0 z-[100] bg-antracita text-white flex flex-col p-8">
+        <div class="flex justify-between items-center mb-16">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-dorado flex items-center justify-center rotate-45">
+                    <span class="text-white font-black text-lg -rotate-45">H</span>
+                </div>
+                <span class="font-black text-lg tracking-widest uppercase">Hemsalar</span>
+            </div>
+            <button id="mobile-menu-close-btn" class="p-2">
+                <i data-lucide="x" class="w-8 h-8 text-dorado"></i>
+            </button>
+        </div>
+        
+        <nav class="flex flex-col gap-8 text-2xl font-black uppercase tracking-tighter">
+            <a href="#proyectos" class="mobile-nav-link text-white hover:text-dorado">Proyectos</a>
+            <a href="#servicios" class="mobile-nav-link text-white hover:text-dorado">Servicios</a>
+            <a href="#faq" class="mobile-nav-link text-white hover:text-dorado">Consultas</a>
+            <button onclick="toggleModal('modal-historia'); closeMobileMenu();" class="text-left text-dorado">Nuestra Historia</button>
+            <a href="https://wa.me/543804594746" target="_blank" class="bg-dorado text-white text-center py-4 text-sm tracking-[0.3em] font-bold">WhatsApp Directo</a>
+        </nav>
+        
+        <div class="mt-auto pt-10 border-t border-white/5">
+            <p class="text-[10px] text-white/20 uppercase tracking-widest">© 2026 GRUPO HEMSALAR</p>
+        </div>
+    </div>
+
+    <!-- HERO -->
+    <section class="relative h-screen flex items-center justify-center bg-antracita overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <!-- [Imagen de Estructura Industrial en Obra] -->
+            <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=2000" class="w-full h-full object-cover opacity-40 scale-105" alt="Hemsalar Tower">
+            <div class="absolute inset-0 bg-gradient-to-t from-antracita via-transparent to-transparent"></div>
+        </div>
+        <div class="relative z-10 text-center px-6 reveal active">
+            <h2 class="text-dorado font-bold tracking-[0.6em] uppercase text-[10px] mb-8">Engineering & Architecture 2026</h2>
+            <h1 class="text-5xl md:text-9xl font-black text-white mb-10 tracking-tighter uppercase leading-[0.85]">
+                Solidez <br> <span class="italic text-transparent" style="-webkit-text-stroke: 1.5px #B8860B;">Vanguardista.</span>
+            </h1>
+            <div class="flex flex-col sm:flex-row gap-6 justify-center">
+                <a href="#proyectos" class="bg-dorado text-white font-bold px-12 py-5 uppercase tracking-widest text-xs hover:bg-white hover:text-antracita transition-all">Explorar Portfolio</a>
+                <a href="#contacto" class="border border-white/20 text-white font-bold px-12 py-5 uppercase tracking-widest text-xs hover:bg-white/10 transition-all">Consulta Directa</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ESTADÍSTICAS -->
+    <section id="logros" class="py-24 bg-antracita border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-16 text-center">
+            <div class="reveal">
+                <p class="text-dorado font-black text-7xl mb-4 flex justify-center items-baseline">
+                    <span class="counter" data-target="20">0</span><span class="text-3xl ml-2">+</span>
+                </p>
+                <p class="text-white/40 uppercase tracking-[0.4em] text-[10px] font-bold">Años de Trayectoria</p>
+            </div>
+            <div class="reveal">
+                <p class="text-dorado font-black text-7xl mb-4 flex justify-center items-baseline">
+                    <span class="counter" data-target="45000">0</span><span class="text-3xl ml-2">+</span>
+                </p>
+                <p class="text-white/40 uppercase tracking-[0.4em] text-[10px] font-bold">m² de Ingeniería</p>
+            </div>
+            <div class="reveal">
+                <p class="text-dorado font-black text-7xl mb-4 flex justify-center items-baseline">
+                    <span class="counter" data-target="150">0</span><span class="text-3xl ml-2">+</span>
+                </p>
+                <p class="text-white/40 uppercase tracking-[0.4em] text-[10px] font-bold">Obras Finalizadas</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN PROYECTOS -->
+    <section id="proyectos" class="py-32 bg-antracita text-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col lg:flex-row justify-between items-end mb-24 gap-8 reveal">
+                <div class="max-w-2xl border-l-4 border-dorado pl-8">
+                    <h3 class="text-dorado font-bold tracking-[0.4em] uppercase text-[10px] mb-4">Unidad Desarrolladora</h3>
+                    <h2 class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-none">Inversiones de <br> Próxima Generación.</h2>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="projects-grid">
+                <!-- Se inyecta por JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN SERVICIOS -->
+    <section id="servicios" class="py-32 bg-white reveal">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12 text-center md:text-left">
+            <div class="p-16 border border-slate-100 hover:bg-antracita hover:text-white transition-all duration-700 group">
+                <i data-lucide="compass" class="w-12 h-12 text-dorado mb-10 mx-auto md:mx-0 transition-transform group-hover:scale-110"></i>
+                <h4 class="text-xl font-bold uppercase mb-6 tracking-tighter">Dirección Técnica</h4>
+                <p class="text-slate-500 text-sm font-light leading-relaxed group-hover:text-white/60">Supervisión experta para garantizar plazos y calidad técnica en obras complejas.</p>
+            </div>
+            <div class="p-16 border border-slate-100 hover:bg-antracita hover:text-white transition-all duration-700 group">
+                <i data-lucide="briefcase" class="w-12 h-12 text-dorado mb-10 mx-auto md:mx-0 transition-transform group-hover:scale-110"></i>
+                <h4 class="text-xl font-bold uppercase mb-6 tracking-tighter">Consultoría</h4>
+                <p class="text-slate-500 text-sm font-light leading-relaxed group-hover:text-white/60">Asesoramiento integral en factibilidad para desarrollos inmobiliarios de gran escala.</p>
+            </div>
+            <div class="p-16 border border-slate-100 hover:bg-antracita hover:text-white transition-all duration-700 group">
+                <i data-lucide="anvil" class="w-12 h-12 text-dorado mb-10 mx-auto md:mx-0 transition-transform group-hover:scale-110"></i>
+                <h4 class="text-xl font-bold uppercase mb-6 tracking-tighter">Ejecución</h4>
+                <p class="text-slate-500 text-sm font-light leading-relaxed group-hover:text-white/60">Operativa integral con equipos propios y tecnología de modelado industrial avanzado.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN FAQ -->
+    <section id="faq" class="py-32 bg-slate-50 reveal">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="text-center mb-20">
+                <h3 class="text-dorado font-bold uppercase tracking-widest text-[10px] mb-4">FAQ</h3>
+                <h2 class="text-4xl md:text-5xl font-black uppercase tracking-tighter">Consultas Técnicas</h2>
+            </div>
+            <div class="space-y-4">
+                <div class="bg-white p-8 shadow-sm cursor-pointer group" onclick="toggleAccordion(this)">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-black uppercase text-sm tracking-widest">¿Cómo es el sistema de preventa?</h4>
+                        <i data-lucide="plus" class="w-4 h-4 text-dorado group-hover:rotate-45 transition-transform accordion-icon"></i>
+                    </div>
+                    <p class="mt-6 text-slate-500 text-sm font-light leading-relaxed hidden accordion-content">Contamos con planes de financiación propia ajustados al índice CAC y opciones en dólares con bonificación por pago contado en etapa de pozo.</p>
+                </div>
+                <div class="bg-white p-8 shadow-sm cursor-pointer group" onclick="toggleAccordion(this)">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-black uppercase text-sm tracking-widest">¿Qué garantía ofrecen en obra?</h4>
+                        <i data-lucide="plus" class="w-4 h-4 text-dorado group-hover:rotate-45 transition-transform accordion-icon"></i>
+                    </div>
+                    <p class="mt-6 text-slate-500 text-sm font-light leading-relaxed hidden accordion-content">Todas nuestras obras cuentan con Garantía Estructural Hemsalar por 10 años y un servicio de post-venta dedicado para los primeros 24 meses.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FORMULARIO DE CONTACTO -->
+    <section id="contacto" class="py-32 bg-antracita reveal">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+            <div>
+                <h2 class="text-6xl md:text-8xl font-black text-white uppercase leading-[0.8] mb-12">Hablemos de <br> su <span class="text-dorado italic">Legado.</span></h2>
+                <div class="space-y-8 text-white/80">
+                    <div class="flex items-center gap-6 group">
+                        <div class="w-16 h-16 border border-white/10 flex items-center justify-center group-hover:border-dorado transition-colors">
+                            <i data-lucide="phone" class="text-dorado"></i>
+                        </div>
+                        <span class="text-white text-2xl font-bold tracking-widest">+54 3804 594746</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-10 md:p-16 shadow-2xl">
+                <form action="#" class="space-y-10">
+                    <div class="border-b-2 border-slate-100 focus-within:border-dorado transition-all py-3">
+                        <label class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block mb-2">Nombre Completo</label>
+                        <input type="text" required class="w-full bg-transparent outline-none font-bold text-lg" placeholder="">
+                    </div>
+                    <div class="border-b-2 border-slate-100 focus-within:border-dorado transition-all py-3">
+                        <label class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block mb-2">E-mail Corporativo</label>
+                        <input type="email" required class="w-full bg-transparent outline-none font-bold text-lg" placeholder="">
+                    </div>
+                    <div class="border-b-2 border-slate-100 focus-within:border-dorado transition-all py-3">
+                        <label class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block mb-2">Mensaje</label>
+                        <textarea rows="2" required class="w-full bg-transparent outline-none font-bold text-lg resize-none" placeholder=""></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-antracita text-white py-6 font-black uppercase tracking-[0.4em] hover:bg-dorado transition-all">Enviar Consulta</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER NAV -->
+    <section class="py-24 bg-white border-t border-slate-100">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <h4 class="text-antracita font-black text-2xl uppercase tracking-tighter mb-12 italic">Explora <span class="text-dorado">Hemsalar</span></h4>
+            <div class="flex flex-wrap justify-center gap-x-12 gap-y-6 text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
+                <a href="#faq" class="footer-link">FAQ</a>
+                <a href="https://wa.me/543804594746" target="_blank" class="footer-link">Contacto Directo</a>
+                <a href="#proyectos" class="footer-link">Inversores</a>
+                <button onclick="toggleModal('modal-historia')" class="footer-link">Nuestra Historia</button>
+                <button class="footer-link">Garantía Hemsalar</button>
+            </div>
+            <p class="mt-24 text-[9px] text-slate-300 font-bold tracking-[0.6em] uppercase">© 2026 GRUPO HEMSALAR | TODOS LOS DERECHOS RESERVADOS.</p>
+        </div>
+    </section>
+
+    <!-- MODAL: HISTORIA -->
+    <div id="modal-historia" class="modal fixed inset-0 z-[200] items-center justify-center p-4 bg-black/98">
+        <div class="bg-white w-full max-w-5xl max-h-[90vh] overflow-y-auto relative flex flex-col md:flex-row shadow-2xl">
+            <button onclick="toggleModal('modal-historia')" class="absolute top-6 right-6 z-20 bg-antracita text-white p-4 rounded-full active:scale-95"><i data-lucide="x"></i></button>
+            <div class="md:w-1/2 h-80 md:h-auto">
+                <!--  -->
+                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=800" class="w-full h-full object-cover grayscale">
+            </div>
+            <div class="md:w-1/2 p-12 lg:p-20 flex flex-col justify-center">
+                <h3 class="text-dorado font-bold uppercase tracking-widest text-[10px] mb-6">El Legado tras el Ladrillo</h3>
+                <h2 class="text-4xl font-black uppercase mb-10 leading-none">Historia de <span class="italic">Autor.</span></h2>
+                <div class="font-serif text-xl text-slate-700 italic space-y-6">
+                    <p>"Hijo de la cultura del esfuerzo, comencé hace más de 20 años aprendiendo que cada m² no es solo cemento, sino el sueño de una familia o el capital de un inversor."</p>
+                    <p>"Mi visión con **Grupo Hemsalar** es fusionar esa experiencia artesanal con la tecnología de la nueva desarrolladora para crear obras que desafíen el tiempo."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETALLE PROYECTO -->
+    <div id="project-modal" class="modal fixed inset-0 z-[200] items-center justify-center p-4 bg-black/98">
+        <div class="bg-white w-full max-w-6xl max-h-[95vh] overflow-y-auto relative shadow-2xl">
+            <button id="close-project-modal" class="absolute top-6 right-6 z-30 bg-antracita text-white p-4 rounded-full active:scale-95"><i data-lucide="x"></i></button>
+            <div id="project-modal-body" class="w-full">
+                <!-- Inyectado por JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA DE PROYECTOS
+        const projects = [
+            {
+                id: 1,
+                title: "Residencial Hemsalar I",
+                tag: "Preventa",
+                images: [
+                    "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&q=80&w=1000",
+                    "https://images.unsplash.com/photo-1600607687940-4e7a6a35a019?auto=format&fit=crop&q=80&w=1000",
+                    "https://images.unsplash.com/photo-1600566753190-17f0bb2a6c3e?auto=format&fit=crop&q=80&w=1000"
+                ],
+                fullDesc: "Obra maestra de ingeniería civil. Hemsalar I combina estructura sismo-resistente de hormigón a la vista con sistemas inteligentes de ahorro energético. Un hito en el skyline residencial.",
+                specs: ["Unidades de 1, 2 y 3 Ambientes", "Infinity Pool & Sky Bar", "Eficiencia Clase A", "Seguridad Biométrica"]
+            },
+            {
+                id: 2,
+                title: "Business Center H",
+                tag: "En Obra",
+                images: [
+                    "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1000",
+                    "https://images.unsplash.com/photo-1497215842964-222b430dc094?auto=format&fit=crop&q=80&w=1000"
+                ],
+                fullDesc: "El núcleo corporativo definitivo. Plantas libres de 450m² diseñadas para la máxima flexibilidad laboral y conectividad de alta velocidad.",
+                specs: ["Auditorio Corporativo", "Parking Inteligente", "Fachada Curvada UV-Pro", "Fibra Óptica Redundante"]
+            },
+            {
+                id: 3,
+                title: "Altos del Valle",
+                tag: "Entregado",
+                images: [
+                    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=1000",
+                    "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=1000"
+                ],
+                fullDesc: "Integración perfecta con el entorno natural. Un complejo de viviendas unifamiliares premium entregado en tiempo récord bajo estándares de sustentabilidad.",
+                specs: ["Sold Out en 6 meses", "Paisajismo Nativo", "Club House Sustentable", "Monitoreo 24hs"]
+            },
+            {
+                id: 4,
+                title: "Nodus Logística",
+                tag: "Finalizado",
+                images: [
+                    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=1000",
+                    "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=1000"
+                ],
+                fullDesc: "Ingeniería pesada para logística estratégica. Naves modulares con pavimentos de alta resistencia y sistemas de seguridad industrial bajo norma NFPA.",
+                specs: ["Docks Nivelables", "Iluminación Industrial LED", "Seguridad Contra Incendios", "Acceso para Transporte Pesado"]
+            }
+        ];
+
+        // INYECTAR PROYECTOS
+        const grid = document.getElementById('projects-grid');
+        projects.forEach(p => {
+            grid.innerHTML += `
+                <div class="relative h-[480px] group cursor-pointer overflow-hidden border border-white/5 reveal" onclick="openProjectModal(${p.id})">
+                    <img src="${p.images[0]}" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:scale-110 group-hover:opacity-80 transition-all duration-1000">
+                    <div class="absolute inset-0 bg-gradient-to-t from-antracita via-transparent to-transparent"></div>
+                    <div class="absolute top-6 left-6 border border-dorado text-white text-[9px] font-black px-4 py-1 tracking-widest uppercase">${p.tag}</div>
+                    <div class="absolute bottom-10 left-8 right-8">
+                        <h4 class="text-2xl font-black uppercase mb-2 group-hover:text-dorado transition-colors text-white">${p.title}</h4>
+                        <p class="text-white/40 text-[9px] font-bold uppercase tracking-widest">Memoria Técnica →</p>
+                    </div>
+                </div>
+            `;
+        });
+
+        // LÓGICA DE MENÚ MÓVIL
+        const menuBtnOpen = document.getElementById('mobile-menu-open-btn');
+        const menuBtnClose = document.getElementById('mobile-menu-close-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+        function toggleMobileMenu() {
+            mobileMenu.classList.toggle('open');
+            document.body.style.overflow = mobileMenu.classList.contains('open') ? 'hidden' : 'auto';
+        }
+
+        function closeMobileMenu() {
+            mobileMenu.classList.remove('open');
+            document.body.style.overflow = 'auto';
+        }
+
+        menuBtnOpen.onclick = toggleMobileMenu;
+        menuBtnClose.onclick = closeMobileMenu;
+        mobileNavLinks.forEach(link => {
+            link.onclick = closeMobileMenu;
+        });
+
+        // LÓGICA DE MODALES
+        function toggleModal(id) {
+            const m = document.getElementById(id);
+            m.classList.toggle('active');
+            document.body.style.overflow = m.classList.contains('active') ? 'hidden' : 'auto';
+        }
+
+        window.openProjectModal = (id) => {
+            const p = projects.find(i => i.id === id);
+            const body = document.getElementById('project-modal-body');
+            body.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2">
+                    <div class="bg-antracita h-[50vh] lg:h-auto overflow-y-auto space-y-1">
+                        ${p.images.map(img => `<img src="${img}" class="w-full object-cover h-screen lg:h-auto">`).join('')}
+                    </div>
+                    <div class="p-10 lg:p-24 flex flex-col justify-center bg-white text-antracita">
+                        <span class="text-dorado font-bold uppercase tracking-[0.4em] text-[10px] mb-6">Portfolio / Desarrollo</span>
+                        <h2 class="text-4xl md:text-6xl font-black uppercase mb-10 leading-none">${p.title}</h2>
+                        <p class="text-slate-500 font-light text-xl leading-relaxed mb-12">${p.fullDesc}</p>
+                        <div class="mb-12">
+                            <h5 class="text-antracita font-black text-xs uppercase tracking-widest mb-6 border-b pb-4">Especificaciones</h5>
+                            <ul class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                ${p.specs.map(s => `<li class="text-slate-400 text-sm flex items-center gap-3"><span class="w-1.5 h-1.5 bg-dorado"></span> ${s}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <a href="https://wa.me/543804594746?text=Hola,%20solicito%20info%20de:%20${encodeURIComponent(p.title)}" target="_blank" 
+                           class="w-full bg-antracita text-white py-6 text-center font-black uppercase tracking-[0.3em] text-xs hover:bg-dorado transition-all">
+                            Consultar WhatsApp
+                        </a>
+                    </div>
+                </div>
+            `;
+            toggleModal('project-modal');
+            lucide.createIcons();
+        };
+
+        document.getElementById('close-project-modal').onclick = () => toggleModal('project-modal');
+
+        // LÓGICA DE ACORDEÓN (FAQ)
+        window.toggleAccordion = (element) => {
+            const content = element.querySelector('.accordion-content');
+            const icon = element.querySelector('.accordion-icon');
+            content.classList.toggle('hidden');
+            icon.classList.toggle('rotate-45');
+        };
+
+        // REVEAL ON SCROLL
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // CONTADORES
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.querySelectorAll('.counter').forEach(counter => {
+                        const target = +counter.getAttribute('data-target');
+                        let current = 0;
+                        const animate = () => {
+                            current += Math.ceil(target / 100);
+                            if(current < target) { counter.innerText = current; requestAnimationFrame(animate); }
+                            else { counter.innerText = target.toLocaleString('es-AR'); }
+                        };
+                        animate();
+                    });
+                    counterObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+        counterObserver.observe(document.getElementById('logros'));
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

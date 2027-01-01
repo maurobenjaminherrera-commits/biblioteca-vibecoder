@@ -1,0 +1,506 @@
+{
+  "site": {
+    "title": "Biblioteca Vibecoder",
+    "subtitle": "Archivo vivo de microapps, juegos de un solo HTML y proyectos personales históricos."
+  },
+  "categories": [
+    "Utilidades",
+    "Juegos",
+    "Productividad",
+    "Experimentos",
+    "Históricos"
+  ],
+  "tags": [
+    "html-unico",
+    "arcade",
+    "offline",
+    "herramienta",
+    "prototipo",
+    "notas",
+    "educativo",
+    "quimica",
+    "terror",
+    "simulador",
+    "electronica",
+    "ui",
+    "streaming",
+    "audio",
+    "retro",
+    "deportes",
+    "sintetizador",
+    "landing"
+  ],
+  "apps": [
+    {
+      "id": "microapps/convertidor",
+      "name": "convertidordearchivos",
+      "description": "Utilidad offline para convertir texto, Base64, slugs y formatear JSON en un solo archivo HTML.",
+      "section": "microapps",
+      "category": "Utilidades",
+      "tags": [
+        "html-unico",
+        "offline",
+        "herramienta"
+      ],
+      "status": "actual",
+      "year": "2026",
+      "folder": "microapps/convertidor",
+      "readme": "microapps/convertidor/readme.md",
+      "prompt": "",
+      "versions": [
+        {
+          "version": "v1.1",
+          "file": "convertidordearchivos-v1.1.html",
+          "path": "microapps/convertidor/convertidordearchivos-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "convertidordearchivos-v1.0.html",
+          "path": "microapps/convertidor/convertidordearchivos-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "microapps/programa midi minecraft",
+      "name": "note-block-linear-builder",
+      "description": "Un programa que sirve para comvertir un midi en bloques de minecraft para construirlo.",
+      "section": "microapps",
+      "category": "Utilidades",
+      "tags": [
+        "html-unico",
+        "herramienta"
+      ],
+      "status": "actual",
+      "year": "2026",
+      "folder": "microapps/programa midi minecraft",
+      "readme": "microapps/programa midi minecraft/README.md",
+      "prompt": "",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "note-block-linear-builder-v1.0.html",
+          "path": "microapps/programa midi minecraft/note-block-linear-builder-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "microapps/reaccion-neon",
+      "name": "reaccion-neon",
+      "description": "Minijuego arcade de reflejos que mide tu velocidad de reacción en milisegundos.",
+      "section": "microapps",
+      "category": "Juegos",
+      "tags": [
+        "html-unico",
+        "arcade"
+      ],
+      "status": "actual",
+      "year": "2026",
+      "folder": "microapps/reaccion-neon",
+      "readme": "microapps/reaccion-neon/readme.md",
+      "prompt": "",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "reaccion-neon-v1.0.html",
+          "path": "microapps/reaccion-neon/reaccion-neon-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/diario-vibecoder",
+      "name": "diario-vibecoder",
+      "description": "Libreta personal histórica para guardar prompts, ideas y experimentos de vibecoding.",
+      "section": "apps personales",
+      "category": "Productividad",
+      "tags": [
+        "html-unico",
+        "notas",
+        "prototipo"
+      ],
+      "status": "historico",
+      "year": "2025",
+      "folder": "apps personales/diario-vibecoder",
+      "readme": "apps personales/diario-vibecoder/readme.md",
+      "prompt": "",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "diario-vibecoder-v1.0.html",
+          "path": "apps personales/diario-vibecoder/diario-vibecoder-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/enlace_covalente_del_oxigeno",
+      "name": "enlace_covalente_del_oxigeno",
+      "description": "Animacion educativa de quimica que muestra el enlace covalente de la molecula de oxigeno (O2).",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "educativo",
+        "quimica"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/enlace_covalente_del_oxigeno",
+      "readme": "apps personales/enlace_covalente_del_oxigeno/readme.md",
+      "prompt": "apps personales/enlace_covalente_del_oxigeno/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "enlace_covalente_del_oxigeno-v1.0.html",
+          "path": "apps personales/enlace_covalente_del_oxigeno/enlace_covalente_del_oxigeno-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/five nights at css",
+      "name": "five nights at css",
+      "description": "Juego de terror y camaras de seguridad estilo FNAF hecho en un solo archivo HTML/CSS/JS.",
+      "section": "apps personales",
+      "category": "Juegos",
+      "tags": [
+        "html-unico",
+        "arcade",
+        "terror"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/five nights at css",
+      "readme": "apps personales/five nights at css/readme.md",
+      "prompt": "",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "five nights at css-v1.0.html",
+          "path": "apps personales/five nights at css/five nights at css-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/iluminacionautomatica",
+      "name": "iluminacionautomatica",
+      "description": "Simulador interactivo de un sistema digital de iluminacion automatica con 3 iteraciones.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "simulador",
+        "electronica"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/iluminacionautomatica",
+      "readme": "apps personales/iluminacionautomatica/readme.md",
+      "prompt": "apps personales/iluminacionautomatica/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.2",
+          "file": "iluminacionautomatica-v1.2.html",
+          "path": "apps personales/iluminacionautomatica/iluminacionautomatica-v1.2.html"
+        },
+        {
+          "version": "v1.1",
+          "file": "iluminacionautomatica-v1.1.html",
+          "path": "apps personales/iluminacionautomatica/iluminacionautomatica-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "iluminacionautomatica-v1.0.html",
+          "path": "apps personales/iluminacionautomatica/iluminacionautomatica-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/necflix",
+      "name": "necflix",
+      "description": "Plataforma de streaming estilo Netflix (dark mode) en un unico archivo HTML.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "ui",
+        "streaming"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/necflix",
+      "readme": "apps personales/necflix/readme.md",
+      "prompt": "apps personales/necflix/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.1",
+          "file": "necflix-v1.1.html",
+          "path": "apps personales/necflix/necflix-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "necflix-v1.0.html",
+          "path": "apps personales/necflix/necflix-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/nes_audio_engine",
+      "name": "nes_audio_engine",
+      "description": "Motor de audio chiptune procedimental estilo NES con sistema multicartucho en Web Audio API.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "audio",
+        "retro"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/nes_audio_engine",
+      "readme": "apps personales/nes_audio_engine/readme.md",
+      "prompt": "apps personales/nes_audio_engine/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.1",
+          "file": "nes_audio_engine-v1.1.html",
+          "path": "apps personales/nes_audio_engine/nes_audio_engine-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "nes_audio_engine-v1.0.html",
+          "path": "apps personales/nes_audio_engine/nes_audio_engine-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/nes_number_tracker",
+      "name": "nes_number_tracker",
+      "description": "Tracker musical chiptune basado en numeros con control de BPM y sonido estilo NES.",
+      "section": "apps personales",
+      "category": "Utilidades",
+      "tags": [
+        "html-unico",
+        "audio",
+        "retro"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/nes_number_tracker",
+      "readme": "apps personales/nes_number_tracker/readme.md",
+      "prompt": "apps personales/nes_number_tracker/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "nes_number_tracker-v1.0.html",
+          "path": "apps personales/nes_number_tracker/nes_number_tracker-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/plataforma_deportiva_premium",
+      "name": "plataforma_deportiva_premium",
+      "description": "SPA para la gestion de actividades deportivas escolares con diseno moderno.",
+      "section": "apps personales",
+      "category": "Productividad",
+      "tags": [
+        "html-unico",
+        "ui",
+        "deportes"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/plataforma_deportiva_premium",
+      "readme": "apps personales/plataforma_deportiva_premium/readme.md",
+      "prompt": "apps personales/plataforma_deportiva_premium/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "plataforma_deportiva_premium-v1.0.html",
+          "path": "apps personales/plataforma_deportiva_premium/plataforma_deportiva_premium-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/retrosynth_tts_fastload_html",
+      "name": "retrosynth_tts_fastload_html",
+      "description": "Sintetizador de voz robotica TTS estilo Loquendo/Atari/SAM en un solo HTML.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "audio",
+        "retro"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/retrosynth_tts_fastload_html",
+      "readme": "apps personales/retrosynth_tts_fastload_html/readme.md",
+      "prompt": "apps personales/retrosynth_tts_fastload_html/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.2",
+          "file": "retrosynth_tts_fastload_html-v1.2.html",
+          "path": "apps personales/retrosynth_tts_fastload_html/retrosynth_tts_fastload_html-v1.2.html"
+        },
+        {
+          "version": "v1.1",
+          "file": "retrosynth_tts_fastload_html-v1.1.html",
+          "path": "apps personales/retrosynth_tts_fastload_html/retrosynth_tts_fastload_html-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "retrosynth_tts_fastload_html-v1.0.html",
+          "path": "apps personales/retrosynth_tts_fastload_html/retrosynth_tts_fastload_html-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/simulador_compuertas_logicas",
+      "name": "simulador_compuertas_logicas",
+      "description": "Simulador interactivo de compuertas logicas con switches visuales para entradas A y B.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "simulador",
+        "electronica"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/simulador_compuertas_logicas",
+      "readme": "apps personales/simulador_compuertas_logicas/readme.md",
+      "prompt": "apps personales/simulador_compuertas_logicas/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.1",
+          "file": "simulador_compuertas_logicas-v1.1.html",
+          "path": "apps personales/simulador_compuertas_logicas/simulador_compuertas_logicas-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "simulador_compuertas_logicas-v1.0.html",
+          "path": "apps personales/simulador_compuertas_logicas/simulador_compuertas_logicas-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/sintetizador_prophet_5_js",
+      "name": "sintetizador_prophet_5_js",
+      "description": "Sintetizador analogico virtual inspirado en el Prophet-5 hecho con Web Audio API.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "audio",
+        "sintetizador"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/sintetizador_prophet_5_js",
+      "readme": "apps personales/sintetizador_prophet_5_js/readme.md",
+      "prompt": "apps personales/sintetizador_prophet_5_js/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "sintetizador_prophet_5_js-v1.0.html",
+          "path": "apps personales/sintetizador_prophet_5_js/sintetizador_prophet_5_js-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/sitio_web_corporativo_grupo_hemsalar",
+      "name": "sitio_web_corporativo_grupo_hemsalar",
+      "description": "Landing page corporativa de ingenieria y desarrollos inmobiliarios (Grupo Hemsalar).",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "ui",
+        "landing"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/sitio_web_corporativo_grupo_hemsalar",
+      "readme": "apps personales/sitio_web_corporativo_grupo_hemsalar/readme.md",
+      "prompt": "apps personales/sitio_web_corporativo_grupo_hemsalar/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.0",
+          "file": "sitio_web_corporativo_grupo_hemsalar-v1.0.html",
+          "path": "apps personales/sitio_web_corporativo_grupo_hemsalar/sitio_web_corporativo_grupo_hemsalar-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/stranger_things_final_mix",
+      "name": "stranger_things_final_mix",
+      "description": "Recreacion con Web Audio API y DSP del tema de Stranger Things en 4 versiones.",
+      "section": "apps personales",
+      "category": "Experimentos",
+      "tags": [
+        "html-unico",
+        "audio",
+        "sintetizador"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/stranger_things_final_mix",
+      "readme": "apps personales/stranger_things_final_mix/readme.md",
+      "prompt": "apps personales/stranger_things_final_mix/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.3",
+          "file": "stranger_things_final_mix-v1.3.html",
+          "path": "apps personales/stranger_things_final_mix/stranger_things_final_mix-v1.3.html"
+        },
+        {
+          "version": "v1.2",
+          "file": "stranger_things_final_mix-v1.2.html",
+          "path": "apps personales/stranger_things_final_mix/stranger_things_final_mix-v1.2.html"
+        },
+        {
+          "version": "v1.1",
+          "file": "stranger_things_final_mix-v1.1.html",
+          "path": "apps personales/stranger_things_final_mix/stranger_things_final_mix-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "stranger_things_final_mix-v1.0.html",
+          "path": "apps personales/stranger_things_final_mix/stranger_things_final_mix-v1.0.html"
+        }
+      ]
+    },
+    {
+      "id": "apps personales/super_mario_bros_js",
+      "name": "super_mario_bros_js",
+      "description": "Recreacion del Nivel 1-1 de Super Mario Bros con fisicas y audio NES en JS.",
+      "section": "apps personales",
+      "category": "Juegos",
+      "tags": [
+        "html-unico",
+        "arcade",
+        "retro"
+      ],
+      "status": "historico",
+      "year": "2026",
+      "folder": "apps personales/super_mario_bros_js",
+      "readme": "apps personales/super_mario_bros_js/readme.md",
+      "prompt": "apps personales/super_mario_bros_js/prompt.txt",
+      "versions": [
+        {
+          "version": "v1.2",
+          "file": "super_mario_bros_js-v1.2.html",
+          "path": "apps personales/super_mario_bros_js/super_mario_bros_js-v1.2.html"
+        },
+        {
+          "version": "v1.1",
+          "file": "super_mario_bros_js-v1.1.html",
+          "path": "apps personales/super_mario_bros_js/super_mario_bros_js-v1.1.html"
+        },
+        {
+          "version": "v1.0",
+          "file": "super_mario_bros_js-v1.0.html",
+          "path": "apps personales/super_mario_bros_js/super_mario_bros_js-v1.0.html"
+        }
+      ]
+    }
+  ]
+}

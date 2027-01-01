@@ -1,0 +1,13 @@
+Educador de química. Necesito que escribas el código completo y funcional (en un solo archivo index.html) para mostrar una animación del modelo atómico de Bohr.
+
+​Requisitos técnicos y de contenido:
+
+​Un solo ejemplo: Céntrate únicamente en el átomo de Carbono (núcleo central y 6 electrones distribuidos en sus respectivas órbitas: 2 en la interna, 4 en la externa).
+
+​Estructura y Estilos: Utiliza HTML5 y carga Tailwind CSS (vía CDN) para dar formato a la interfaz, creando un diseño limpio, moderno y centrado en la pantalla, preferiblemente con un fondo oscuro para que la animación resalte.
+
+​Animación: Utiliza animaciones CSS (keyframes) o Vanilla JavaScript puro para lograr que los electrones giren continuamente alrededor del núcleo en sus respectivas órbitas.
+
+​Información: Incluye una pequeña tarjeta de información estructurada con Tailwind a un lado o debajo de la animación, explicando brevemente la composición del átomo de Carbono.
+
+​El código debe estar listo para copiar, guardar como .html y ejecutar directamente en el navegador sin configuraciones adicionales.

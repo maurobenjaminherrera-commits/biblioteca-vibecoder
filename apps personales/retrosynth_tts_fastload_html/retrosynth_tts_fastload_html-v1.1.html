@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sintetizador de Voz Robótica v2.0 (Fixed)</title>
+    <style>
+        :root {
+            --bg-color: #2b2b2b;
+            --panel-color: #383838;
+            --screen-bg: #000000;
+            --screen-text: #33ff00;
+            --accent: #555;
+            --text-light: #dcdcdc;
+            --shadow-light: #4d4d4d;
+            --shadow-dark: #1a1a1a;
+            --font-main: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            font-family: var(--font-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+
+        /* Chasis Principal */
+        .synth-case {
+            background-color: var(--panel-color);
+            padding: 20px;
+            border-top: 2px solid var(--shadow-light);
+            border-left: 2px solid var(--shadow-light);
+            border-bottom: 4px solid var(--shadow-dark);
+            border-right: 4px solid var(--shadow-dark);
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 10px 10px 20px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px groove var(--shadow-dark);
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #aaa;
+            text-shadow: -1px -1px 0 #000;
+        }
+
+        .model-badge {
+            font-size: 0.7rem;
+            background: #000;
+            padding: 2px 5px;
+            border: 1px solid #666;
+            color: var(--screen-text);
+        }
+
+        /* Pantalla / Osciloscopio */
+        .display-unit {
+            background-color: var(--screen-bg);
+            border: 4px inset var(--shadow-dark);
+            padding: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .display-unit::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: 80px;
+            display: block;
+            filter: blur(0.5px);
+            margin-bottom: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 60px;
+            background: transparent;
+            border: none;
+            color: var(--screen-text);
+            font-family: 'VT323', monospace;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            border-top: 1px dashed #333;
+            padding-top: 5px;
+            text-transform: uppercase;
+            display: block;
+        }
+
+        /* Indicador de estado en texto */
+        #statusText {
+            font-size: 0.7rem;
+            color: #55ff00;
+            opacity: 0.7;
+            margin-bottom: 2px;
+            height: 15px;
+        }
+
+        /* Controles */
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            background: #333;
+            padding: 10px;
+            border: 1px solid #222;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            color: #888;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 10px;
+            background: #ccc;
+            border: 1px solid #000;
+            box-shadow: 1px 1px 1px #000;
+            margin-top: -8px;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #000;
+            border-bottom: 1px solid #555;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        input[type=checkbox] {
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            background: #222;
+            border: 1px solid #000;
+            box-shadow: inset 1px 1px 2px #000;
+            position: relative;
+            cursor: pointer;
+        }
+        input[type=checkbox]:checked {
+            background: var(--screen-text);
+            box-shadow: 0 0 5px var(--screen-text);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-family: var(--font-main);
+            font-weight: bold;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .btn-retro {
+            background-color: #b0b0b0;
+            color: #1a1a1a;
+            border-top: 2px solid #fff;
+            border-left: 2px solid #fff;
+            border-right: 2px solid #555;
+            border-bottom: 2px solid #555;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .btn-retro:active {
+            border-top: 2px solid #555;
+            border-left: 2px solid #555;
+            border-right: 2px solid #fff;
+            border-bottom: 2px solid #fff;
+            transform: translate(1px, 1px);
+        }
+
+        .btn-main {
+            background-color: #d15656;
+            color: white;
+            border-color: #ff8e8e #8b0000 #8b0000 #ff8e8e;
+        }
+
+        .status-led {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #300;
+            border: 1px solid #000;
+            margin-left: auto;
+            transition: background-color 0.1s;
+        }
+        .status-led.active {
+            background-color: #f00;
+            box-shadow: 0 0 8px #f00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="synth-case">
+        <div class="header">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <h1>DSP-ROBOT 2000</h1>
+                <div id="led" class="status-led"></div>
+            </div>
+            <span class="model-badge">ES-MX MODULE</span>
+        </div>
+
+        <div class="display-unit">
+            <canvas id="scope"></canvas>
+            <div id="statusText">SISTEMA EN ESPERA...</div>
+            <textarea id="textInput" spellcheck="false">HOLA HUMANO. SOY UNA ENTIDAD DIGITAL.</textarea>
+        </div>
+
+        <div class="control-panel">
+            <div class="slider-group">
+                <label>TONO BASE (PITCH)</label>
+                <input type="range" id="pitch" min="0.1" max="2" step="0.1" value="0.7">
+            </div>
+            <div class="slider-group">
+                <label>VELOCIDAD (RATE)</label>
+                <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1.0">
+            </div>
+            <div class="slider-group">
+                <label>MODULACION (GLITCH)</label>
+                <input type="range" id="modulation" min="0" max="1" step="0.1" value="0.4">
+            </div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="glitchMode" checked>
+                <label>EFECTO ROBOT/GRANULAR</label>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-retro" onclick="stopAudio()">PARAR</button>
+            <button class="btn-retro btn-main" onclick="initSynthesis()">SINTETIZAR</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Variables Globales ---
+        const synth = window.speechSynthesis;
+        const textInput = document.getElementById('textInput');
+        const statusText = document.getElementById('statusText');
+        const led = document.getElementById('led');
+        
+        let isSpeaking = false;
+        let voices = [];
+        let selectedVoice = null;
+        
+        // **IMPORTANTE**: Variable global para evitar Garbage Collection en Chrome
+        window.uttr = null; 
+
+        // --- Carga de Voces (Mejorada) ---
+        function loadVoices() {
+            voices = synth.getVoices();
+            if (voices.length > 0) {
+                // Prioridad: Mexico > España > Español genérico > Primera disponible
+                selectedVoice = voices.find(v => v.lang === 'es-MX') || 
+                                voices.find(v => v.lang === 'es-ES') || 
+                                voices.find(v => v.lang.includes('es')) ||
+                                voices[0];
+                
+                statusText.innerText = "SISTEMA LISTO. VOZ: " + (selectedVoice ? selectedVoice.name.substring(0, 15) + "..." : "DEFAULT");
+            }
+        }
+
+        // Event listener estándar
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        // Llamada inicial por si el evento ya pasó
+        loadVoices();
+
+
+        // --- Visualizador ---
+        const canvas = document.getElementById('scope');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = 80;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let time = 0;
+        function drawVisualizer() {
+            requestAnimationFrame(drawVisualizer);
+            
+            ctx.fillStyle = 'rgba(0, 20, 0, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#33ff00';
+            ctx.beginPath();
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const centerY = h / 2;
+            
+            let amplitude = isSpeaking ? 25 : 1; 
+            
+            // Si hay modulación, hacemos la onda más errática
+            if(isSpeaking) {
+                const modVal = parseFloat(document.getElementById('modulation').value);
+                amplitude += Math.random() * (modVal * 15);
+            }
+
+            for (let x = 0; x < w; x++) {
+                // Onda sintética
+                let y = centerY + Math.sin(x * 0.1 + time) * amplitude;
+                // Ruido "glitch"
+                if(isSpeaking && Math.random() > 0.8) {
+                    y += (Math.random() - 0.5) * 10;
+                }
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            time += isSpeaking ? 0.8 : 0.1;
+        }
+        drawVisualizer();
+
+
+        // --- Lógica de Audio ---
+
+        function stopAudio() {
+            synth.cancel();
+            isSpeaking = false;
+            led.classList.remove('active');
+            statusText.innerText = "SISTEMA DETENIDO";
+        }
+
+        function initSynthesis() {
+            // 1. Asegurar que haya voces
+            if (voices.length === 0) {
+                statusText.innerText = "CARGANDO VOCES... INTENTE DE NUEVO";
+                loadVoices();
+                return;
+            }
+
+            // 2. Cancelar lo anterior
+            synth.cancel();
+            
+            const text = textInput.value;
+            const pitch = parseFloat(document.getElementById('pitch').value);
+            const rate = parseFloat(document.getElementById('rate').value);
+            const mod = parseFloat(document.getElementById('modulation').value);
+            const useGlitch = document.getElementById('glitchMode').checked;
+
+            isSpeaking = true;
+            led.classList.add('active');
+            statusText.innerText = "PROCESANDO DATOS...";
+
+            if (useGlitch) {
+                speakGranular(text, pitch, rate, mod);
+            } else {
+                speakNormal(text, pitch, rate);
+            }
+        }
+
+        function speakNormal(text, pitch, rate) {
+            window.uttr = new SpeechSynthesisUtterance(text);
+            if(selectedVoice) window.uttr.voice = selectedVoice;
+            window.uttr.pitch = pitch;
+            window.uttr.rate = rate;
+
+            window.uttr.onend = () => {
+                isSpeaking = false;
+                led.classList.remove('active');
+                statusText.innerText = "TRANSMISION FINALIZADA";
+            };
+            
+            window.uttr.onerror = (e) => {
+                console.error("Error TTS:", e);
+                isSpeaking = false;
+                led.classList.remove('active');
+            };
+
+            synth.speak(window.uttr);
+        }
+
+        function speakGranular(text, basePitch, baseRate, modLevel) {
+            // Dividir texto en palabras para modular cada una
+            const words = text.split(" ");
+            let i = 0;
+
+            function next() {
+                if (i >= words.length || !isSpeaking) {
+                    isSpeaking = false;
+                    led.classList.remove('active');
+                    statusText.innerText = "TRANSMISION FINALIZADA";
+                    return;
+                }
+
+                // Crear utterance para UNA palabra
+                window.uttr = new SpeechSynthesisUtterance(words[i]);
+                if(selectedVoice) window.uttr.voice = selectedVoice;
+
+                // Modulación Robótica: Pitch aleatorio basado en el nivel
+                const randomPitch = (Math.random() - 0.5) * modLevel;
+                window.uttr.pitch = Math.max(0.1, Math.min(2, basePitch + randomPitch));
+                
+                // Variación de velocidad sutil
+                window.uttr.rate = baseRate;
+
+                // Evento para seguir a la siguiente palabra
+                window.uttr.onend = () => {
+                    i++;
+                    next(); // Recursión
+                };
+                
+                // Manejo de errores
+                window.uttr.onerror = () => {
+                    i++;
+                    next();
+                };
+
+                synth.speak(window.uttr);
+            }
+
+            next();
+        }
+
+        // Bugfix para Chrome: Resume infinito si se atasca
+        setInterval(() => {
+            if (synth.speaking && isSpeaking) {
+                synth.pause();
+                synth.resume();
+            }
+        }, 5000);
+
+    </script>
+</body>
+</html>

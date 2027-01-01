@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NES Number Tracker</title>
+    <style>
+        :root {
+            --bg-color: #111;
+            --terminal-green: #33ff33;
+            --terminal-dark: #004400;
+            --highlight: #ccffcc;
+            --echo-color: #008f11;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--terminal-green);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Efecto CRT Scanlines */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        h1 {
+            text-transform: uppercase;
+            text-shadow: 2px 2px var(--echo-color);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            z-index: 2;
+            background: #000;
+            border: 4px solid var(--terminal-green);
+            padding: 20px;
+            box-shadow: 0 0 20px var(--terminal-dark);
+            border-radius: 4px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: var(--terminal-dark);
+            color: var(--terminal-green);
+            border: 2px solid var(--terminal-green);
+            padding: 10px 20px;
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.1s;
+        }
+
+        button:hover {
+            background: var(--terminal-green);
+            color: #000;
+            box-shadow: 0 0 10px var(--terminal-green);
+        }
+
+        button:active {
+            transform: translateY(2px);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--terminal-green);
+        }
+
+        /* Editor Area */
+        .editor-wrapper {
+            position: relative;
+            height: 300px;
+            border: 1px solid var(--terminal-dark);
+            background: #050505;
+            overflow: auto;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: var(--terminal-green);
+            border: none;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 24px;
+            resize: none;
+            padding: 20px;
+            line-height: 1.5;
+            box-sizing: border-box;
+            outline: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* Visualizador (Oculto por defecto) */
+        #visualizer {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            font-size: 24px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Dejar pasar clics si fuera necesario, aunque ocultaremos el textarea */
+        }
+
+        .playing-mode textarea {
+            opacity: 0; /* Ocultar texto pero mantener funcionalidad si se quisiera editar a ciegas, mejor visibility hidden */
+            visibility: hidden;
+        }
+
+        .playing-mode #visualizer {
+            display: block;
+        }
+
+        /* Estilos de notas en visualizador */
+        .note {
+            display: inline-block;
+            min-width: 14px; /* Para que los espacios tengan ancho */
+            text-align: center;
+            transition: background 0.05s;
+        }
+
+        .note.active {
+            background-color: var(--terminal-green);
+            color: #000;
+            font-weight: bold;
+            transform: scale(1.2);
+            box-shadow: 0 0 5px var(--terminal-green);
+        }
+
+        .legend {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--echo-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>NES Number Tracker</h1>
+
+    <div class="container">
+        <div class="controls">
+            <button id="btnPlay">▶ PLAY</button>
+            <button id="btnStop">■ STOP</button>
+            
+            <div class="slider-container">
+                <label>VELOCIDAD (BPM): <span id="bpmDisplay">180</span></label>
+                <input type="range" id="bpmSlider" min="60" max="400" value="180">
+            </div>
+        </div>
+
+        <div class="editor-wrapper" id="editorWrapper">
+            <div id="visualizer"></div>
+            <textarea id="scoreInput" spellcheck="false"></textarea>
+        </div>
+
+        <div class="legend">
+            <span>1=Do 2=Re 3=Mi 4=Fa 5=Sol 6=La 7=Si 8=Do(↑)</span>
+            <span>0=Silencio | Espacio/- = Sustain</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Constantes Musicales ---
+        // Frecuencias para la octava 4 y 5 (Do central y agudo)
+        const NOTES = {
+            '1': 261.63, // C4
+            '2': 293.66, // D4
+            '3': 329.63, // E4
+            '4': 349.23, // F4
+            '5': 392.00, // G4
+            '6': 440.00, // A4
+            '7': 493.88, // B4
+            '8': 523.25, // C5
+            '0': null    // Silencio
+        };
+
+        // Melodía de ejemplo: Mario Bros Theme (Simplificado)
+        // 3(Mi) 3(Mi) 3(Mi) 0 1(Do) 3(Mi) 0 5(Sol) 0 0 0 0 1(Do - en realidad es Sol bajo, pero usaremos 1)
+        const DEFAULT_TUNE = "3 3 3 0 1 3 0 5 - - - 1 - - 0 1 - - 0";
+        
+        // Elementos del DOM
+        const scoreInput = document.getElementById('scoreInput');
+        const visualizer = document.getElementById('visualizer');
+        const editorWrapper = document.getElementById('editorWrapper');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnStop = document.getElementById('btnStop');
+        const bpmSlider = document.getElementById('bpmSlider');
+        const bpmDisplay = document.getElementById('bpmDisplay');
+
+        // Estado Global
+        let audioCtx = null;
+        let isPlaying = false;
+        let timeouts = []; // Para limpiar visualización
+        let oscNodes = []; // Para detener sonido abruptamente
+
+        // Inicializar
+        scoreInput.value = DEFAULT_TUNE;
+
+        // Eventos UI
+        bpmSlider.addEventListener('input', (e) => {
+            bpmDisplay.innerText = e.target.value;
+        });
+
+        btnPlay.addEventListener('click', startMusic);
+        btnStop.addEventListener('click', stopMusic);
+
+        // --- Motor de Audio (NES Style) ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, startTime, duration) {
+            if (!freq) return; // Es un silencio
+
+            // 1. Oscilador Principal (Voz principal)
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'square'; // Sonido 8-bits clásico
+            osc.frequency.value = freq;
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            // Envolvente de volumen (Staccato rápido)
+            // Ataque inmediato, decaimiento corto para dar efecto "percusivo"
+            gain.gain.setValueAtTime(0.1, startTime); 
+            gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration * 0.9);
+            // Corte final abrupto para evitar clics de 'release' largo
+            gain.gain.linearRampToValueAtTime(0, startTime + duration);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+            oscNodes.push(osc);
+
+            // 2. Oscilador de "Eco Falso" (Fake Echo)
+            // NES no tenía reverb real. Se simulaba repitiendo la nota con menos volumen.
+            const echoOsc = audioCtx.createOscillator();
+            const echoGain = audioCtx.createGain();
+
+            echoOsc.type = 'square';
+            echoOsc.frequency.value = freq; 
+            
+            // Truco: Desafinar ligeramente o cambiar duty cycle (aquí solo volumen)
+            echoOsc.connect(echoGain);
+            echoGain.connect(audioCtx.destination);
+
+            // El eco suena 100ms (0.1s) después
+            const echoDelay = 0.1;
+            const echoStart = startTime + echoDelay;
+            const echoDuration = duration * 0.8; 
+
+            echoGain.gain.setValueAtTime(0.03, echoStart); // 30% del volumen original (aprox)
+            echoGain.gain.exponentialRampToValueAtTime(0.001, echoStart + echoDuration);
+            
+            echoOsc.start(echoStart);
+            echoOsc.stop(echoStart + echoDuration);
+            oscNodes.push(echoOsc);
+        }
+
+        // --- Lógica del Parser y Secuenciador ---
+
+        function parseScore(text) {
+            const rawChars = text.split('');
+            const events = [];
+            
+            // Recorremos caracter por caracter para construir la secuencia visual y de audio
+            // Mapeamos índice visual -> dato de audio
+            
+            let currentNoteFreq = null;
+            let currentEvent = null;
+
+            rawChars.forEach((char, index) => {
+                // Verificar si es nota, silencio o sustain
+                const isNote = /^[1-8]$/.test(char);
+                const isRest = char === '0';
+                const isSustain = char === ' ' || char === '-' || char === '\n';
+                
+                let type = 'unknown';
+                let freq = null;
+
+                if (isNote) {
+                    type = 'note';
+                    freq = NOTES[char];
+                    currentNoteFreq = freq; // Guardar para sustain futuro
+                } else if (isRest) {
+                    type = 'rest';
+                    freq = null;
+                    currentNoteFreq = null; // El silencio corta el sustain
+                } else if (isSustain) {
+                    type = 'sustain';
+                    // Si hay una nota sonando antes, este sustain mantiene esa frecuencia
+                    freq = currentNoteFreq;
+                }
+
+                events.push({
+                    char: char,
+                    index: index,
+                    type: type,
+                    freq: freq
+                });
+            });
+
+            return events;
+        }
+
+        async function startMusic() {
+            if (isPlaying) stopMusic();
+            initAudio();
+            isPlaying = true;
+            editorWrapper.classList.add('playing-mode');
+            btnPlay.disabled = true;
+
+            const bpm = parseInt(bpmSlider.value);
+            const secondsPerBeat = 60 / bpm; 
+            // Interpretamos cada caracter como una semicorchea rápida o corchea según BPM.
+            // Para efecto "Tracker", cada caracter es un "tick".
+            const stepDuration = secondsPerBeat / 2; 
+
+            const text = scoreInput.value;
+            const events = parseScore(text);
+
+            // 1. Construir el Visualizador
+            visualizer.innerHTML = '';
+            const spans = [];
+            events.forEach(ev => {
+                const span = document.createElement('span');
+                span.textContent = ev.char;
+                span.className = 'note';
+                // Preservar saltos de línea visualmente
+                if (ev.char === '\n') {
+                    span.style.display = 'block';
+                    span.style.minHeight = '10px';
+                }
+                visualizer.appendChild(span);
+                spans.push(span);
+            });
+
+            // 2. Programar Audio y Visuales
+            const now = audioCtx.currentTime;
+            const lookahead = 0.1; // Pequeño buffer para empezar
+
+            // Agrupamos eventos para calcular duraciones reales (Sustain)
+            // Lógica: Si evento N es nota, suena. Si N+1 es sustain, N dura más.
+            // PERO, para el efecto visual, queremos que se ilumine caracter por caracter.
+            // Para el audio, dispararemos notas individuales. Si es sustain, simplemente dispararemos 
+            // la misma nota otra vez o alargaremos la anterior?
+            // Para un sonido "Mario" (staccato), es mejor redisparar o no disparar si es sustain?
+            // El requisito dice: "Espacio o guion deben alargar la duración".
+            
+            // Enfoque simplificado para NES: 
+            // Vamos a procesar "bloques" de notas.
+            
+            let audioTime = now + lookahead;
+
+            for (let i = 0; i < events.length; i++) {
+                const ev = events[i];
+                
+                // --- Programación Visual (setTimeout sincronizado) ---
+                // Calculamos el tiempo relativo desde "ahora" para el setTimeout
+                const visualDelay = (audioTime - now) * 1000;
+                
+                const timerId = setTimeout(() => {
+                    // Remover clase activa anterior
+                    const prev = spans[i-1];
+                    if (prev) prev.classList.remove('active');
+                    
+                    // Añadir clase activa actual
+                    const curr = spans[i];
+                    if (curr) curr.classList.add('active');
+                    
+                    // Auto-scroll si es necesario
+                    if (curr) curr.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+
+                }, visualDelay);
+                timeouts.push(timerId);
+
+                // --- Programación de Audio ---
+                
+                // Determinamos la duración real de este "tick"
+                // Si es una NOTA nueva (1-8), iniciamos sonido.
+                // Si es Sustain (- o espacio), NO iniciamos sonido nuevo, pero asumimos que la nota anterior sigue sonando?
+                // El modelo WebAudio staccato funciona mejor disparando eventos.
+                // Para cumplir "Sustain": miramos hacia adelante.
+                
+                if (ev.type === 'note') {
+                    // Calcular cuánto dura esta nota sumando los sustains que le siguen inmediatamente
+                    let durationSteps = 1;
+                    for (let j = i + 1; j < events.length; j++) {
+                        if (events[j].type === 'sustain') {
+                            durationSteps++;
+                        } else {
+                            break;
+                        }
+                    }
+                    
+                    // Disparar sonido
+                    // Nota: Duration * 0.9 para dejar un mini silencio entre notas pegadas (articulación)
+                    playTone(ev.freq, audioTime, (stepDuration * durationSteps));
+                }
+                
+                // Avanzamos el reloj de audio
+                audioTime += stepDuration;
+            }
+
+            // Timer final para resetear UI
+            const totalDuration = (audioTime - now) * 1000;
+            const endTimer = setTimeout(() => {
+                stopMusic();
+            }, totalDuration + 500); // +500ms para dejar sonar colas de eco
+            timeouts.push(endTimer);
+        }
+
+        function stopMusic() {
+            isPlaying = false;
+            editorWrapper.classList.remove('playing-mode');
+            btnPlay.disabled = false;
+            
+            // Limpiar timers visuales
+            timeouts.forEach(t => clearTimeout(t));
+            timeouts = [];
+            
+            // Limpiar clases visuales
+            const spans = document.querySelectorAll('.note');
+            spans.forEach(s => s.classList.remove('active'));
+
+            // Detener osciladores activos (Hard Stop)
+            oscNodes.forEach(osc => {
+                try { osc.stop(); } catch(e){}
+                try { osc.disconnect(); } catch(e){}
+            });
+            oscNodes = [];
+        }
+
+    </script>
+</body>
+</html>

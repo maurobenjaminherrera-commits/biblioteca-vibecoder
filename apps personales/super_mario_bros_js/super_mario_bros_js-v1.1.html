@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NES Audio: Super Mario Bros Level 1-1 (Fixed Physics)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 800px;
+            background: #5c94fc;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* UI */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        button {
+            background: #e60012;
+            color: #fff;
+            font-family: inherit;
+            border: 4px solid #fff;
+            padding: 20px;
+            font-size: 1rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse { 50% { transform: scale(0.95); opacity: 0.8; } }
+
+        /* Controles Táctiles */
+        #controls {
+            height: 140px;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+            pointer-events: none; 
+        }
+
+        .d-pad, .action-pad {
+            display: flex;
+            gap: 20px; /* Más espacio para evitar errores */
+            pointer-events: auto; 
+        }
+
+        .btn {
+            width: 65px; height: 65px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255,255,255,0.6);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            user-select: none;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        
+        .btn:active, .btn.pressed {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0.9);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .d-pad .btn { border-radius: 12px; }
+        
+        #score-board {
+            padding: 15px;
+            font-size: 14px;
+            text-shadow: 2px 2px 0 #000;
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui-layer">
+        <div id="score-board">
+            <div>MARIO<br>000000</div>
+            <div>WORLD<br>1-1</div>
+            <div>TIME<br><span id="time-display">000</span></div>
+        </div>
+
+        <div id="start-screen">
+            <h1 style="color:#e60012; text-shadow: 3px 3px #000; margin-bottom: 20px; text-align:center; line-height:1.5;">SUPER AUDIO BROS<br><span style="font-size:0.5em; color:white;">PHYSICS FIXED EDITION</span></h1>
+            <p style="font-size: 10px; margin-bottom: 30px; color: #ccc;">FULL NES AUDIO + HIGH JUMP</p>
+            <button id="btn-start">INSERT COIN</button>
+        </div>
+
+        <div id="controls">
+            <div class="d-pad">
+                <div class="btn" id="btn-left">←</div>
+                <div class="btn" id="btn-right">→</div>
+            </div>
+            <div class="action-pad">
+                <div class="btn" id="btn-run" style="background: rgba(255,200,0,0.2);">B</div>
+                <div class="btn" id="btn-jump" style="background: rgba(255,50,50,0.2);">A</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * PARTE 1: MOTOR DE AUDIO NES (IDÉNTICO AL ORIGINAL)
+ * ============================================================================
+ */
+const NESAudio = {
+    ctx: null,
+    masterGain: null,
+    isPlaying: false,
+    schedulerID: null,
+    nextNoteTime: 0.0,
+    current16thNote: 0,
+    tempo: 100, 
+    noiseBuffer: null,
+
+    // Tabla de Frecuencias
+    NOTE_MAP: {
+        'G2': 98.00, 'g2': 103.83, 'A2': 110.00, 'a2': 116.54, 'B2': 123.47,
+        'C3': 130.81, 'd3': 138.59, 'D3': 146.83, 'e3': 155.56, 'E3': 164.81, 'F3': 174.61, 'f3': 185.00, 'G3': 196.00, 'g3': 207.65, 'A3': 220.00, 'a3': 233.08, 'B3': 246.94,
+        'C4': 261.63, 'd4': 277.18, 'D4': 293.66, 'e4': 311.13, 'E4': 329.63, 'F4': 349.23, 'f4': 369.99, 'G4': 392.00, 'g4': 415.30, 'A4': 440.00, 'a4': 466.16, 'B4': 493.88,
+        'C5': 523.25, 'd5': 554.37, 'D5': 587.33, 'e5': 622.25, 'E5': 659.25, 'F5': 698.46, 'f5': 739.99, 'G5': 783.99, 'g5': 830.61, 'A5': 880.00, 'a5': 932.33, 'B5': 987.77,
+        'C6': 1046.50
+    },
+
+    MELODY_PULSE_1: [
+        'E5', 'E5', null, 'E5', null, 'C5', 'E5', null, 'G5', null, null, null, 'G4', null, null, null,
+        'C5', null, null, 'G4', null, null, 'E4', null, null, 'A4', null, 'B4', null, 'a4', 'A4', null,
+        'G4', 'E5', 'G5', 'A5', null, 'F5', 'G5', null, 'E5', null, 'C5', 'D5', 'B4', null, null, null,
+        'C5', null, null, 'G4', null, null, 'E4', null, null, 'A4', null, 'B4', null, 'a4', 'A4', null,
+        'G4', 'E5', 'G5', 'A5', null, 'F5', 'G5', null, 'E5', null, 'C5', 'D5', 'B4', null, null, null,
+        null, 'G5', 'F5', 'f5', 'e5', 'E5', null, 'g4', 'A4', 'C5', null, 'A4', 'C5', 'D5', null, null,
+        null, 'G5', 'F5', 'f5', 'e5', 'E5', null, 'C6', null, 'C6', 'C6', null, null, null, null, null,
+        null, 'G5', 'F5', 'f5', 'e5', 'E5', null, 'g4', 'A4', 'C5', null, 'A4', 'C5', 'D5', null, null,
+        null, 'e5', null, 'D5', null, 'C5', null, null, null, null, null, null, null, null, null, null 
+    ],
+    HARMONY_PULSE_2: [
+        'f4', 'f4', null, 'f4', null, 'f4', 'f4', null, 'G4', null, null, null, 'G3', null, null, null,
+        'E4', null, null, 'C4', null, null, 'G3', null, null, 'C4', null, 'D4', null, 'c4', 'C4', null,
+        'C4', 'G4', 'B4', 'C5', null, 'A4', 'B4', null, 'A4', null, 'E4', 'F4', 'D4', null, null, null,
+        'E4', null, null, 'C4', null, null, 'G3', null, null, 'C4', null, 'D4', null, 'c4', 'C4', null,
+        'C4', 'G4', 'B4', 'C5', null, 'A4', 'B4', null, 'A4', null, 'E4', 'F4', 'D4', null, null, null,
+        null, 'E5', 'D5', 'd5', 'C5', 'B4', null, 'E4', 'F4', 'A4', null, 'F4', 'A4', 'B4', null, null,
+        null, 'E5', 'D5', 'd5', 'C5', 'B4', null, 'A5', null, 'A5', 'A5', null, null, null, null, null,
+        null, 'E5', 'D5', 'd5', 'C5', 'B4', null, 'E4', 'F4', 'A4', null, 'F4', 'A4', 'B4', null, null,
+        null, 'g4', null, 'F4', null, 'E4', null, null, null, null, null, null, null, null, null, null
+    ],
+    BASS_TRIANGLE: [
+        'D3', 'D3', null, 'D3', null, 'D3', 'D3', null, 'G3', null, null, null, 'G2', null, null, null,
+        'G3', null, 'C3', null, 'G2', 'C3', null, 'G2', 'C3', null, 'C3', null, 'G2', 'C3', null, 'G2',
+        'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 
+        'G3', null, 'C3', null, 'G2', 'C3', null, 'G2', 'C3', null, 'C3', null, 'G2', 'C3', null, 'G2',
+        'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 'C3', null, 'A2', null, 'G2', null, 'G2', null,
+        'C3', null, 'C3', null, 'C3', null, 'C3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null,
+        'C3', null, 'C3', null, 'C3', null, 'C3', null, 'G3', null, 'G3', null, 'G3', null, 'G3', null,
+        'C3', null, 'C3', null, 'C3', null, 'C3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null,
+        'C3', null, 'G2', null, 'C3', null, 'C3', null, 'C3', null, 'C3', null, 'C3', null, null, null
+    ],
+    DRUMS: [
+        2, 1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+        1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 2, 1, 1, 1, 1, 1
+    ],
+
+    init: function() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.3; 
+        this.masterGain.connect(this.ctx.destination);
+
+        const bufferSize = this.ctx.sampleRate * 1.0;
+        this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+    },
+
+    playTone: function(freq, type, time, duration, vol) {
+        if (!freq) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const attack = 0.01, decay = 0.05, release = 0.05;
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(vol, time + attack);
+        gain.gain.linearRampToValueAtTime(vol * 0.8, time + attack + decay);
+        gain.gain.setValueAtTime(vol * 0.8, time + duration - release);
+        gain.gain.linearRampToValueAtTime(0, time + duration);
+        osc.start(time);
+        osc.stop(time + duration + 0.1);
+    },
+
+    playNoise: function(time, duration, vol) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1000;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+        src.start(time);
+        src.stop(time + duration + 0.1);
+    },
+
+    schedule: function() {
+        const secPerBeat = 60.0 / this.tempo;
+        const sixteenthTime = secPerBeat / 4;
+        const lookahead = 0.1;
+
+        while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+            let i = this.current16thNote;
+            const introLen = 16;
+            const totalLen = this.MELODY_PULSE_1.length;
+            if (this.current16thNote >= totalLen) {
+                i = ((this.current16thNote - introLen) % (totalLen - introLen)) + introLen;
+            }
+            if (this.MELODY_PULSE_1[i]) this.playTone(this.NOTE_MAP[this.MELODY_PULSE_1[i]], 'square', this.nextNoteTime, sixteenthTime*0.7, 0.15);
+            if (this.HARMONY_PULSE_2[i]) this.playTone(this.NOTE_MAP[this.HARMONY_PULSE_2[i]], 'square', this.nextNoteTime, sixteenthTime*0.7, 0.10);
+            if (this.BASS_TRIANGLE[i]) this.playTone(this.NOTE_MAP[this.BASS_TRIANGLE[i]], 'triangle', this.nextNoteTime, sixteenthTime*0.9, 0.25);
+            if (this.DRUMS[i]) {
+                const d = this.DRUMS[i] === 2 ? 0.1 : 0.03;
+                const v = this.DRUMS[i] === 2 ? 0.12 : 0.05;
+                this.playNoise(this.nextNoteTime, d, v);
+            }
+            this.nextNoteTime += sixteenthTime;
+            this.current16thNote++;
+        }
+        if (this.isPlaying) this.schedulerID = setTimeout(() => this.schedule(), 25);
+    },
+
+    sfxJump: function(isBig) {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const base = isBig ? 200 : 400; 
+        this.playTone(base, 'square', t, 0.1, 0.1);
+        setTimeout(() => this.playTone(base + 200, 'square', this.ctx.currentTime, 0.2, 0.1), 50);
+    },
+    sfxCoin: function() {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.playTone(987, 'square', t, 0.1, 0.1); 
+        setTimeout(() => this.playTone(1318, 'square', this.ctx.currentTime, 0.3, 0.1), 50);
+    },
+    sfxPowerUpAppear: function() {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.playTone(300, 'triangle', t, 0.1, 0.1);
+        this.playTone(400, 'triangle', t+0.1, 0.1, 0.1);
+        this.playTone(500, 'triangle', t+0.2, 0.1, 0.1);
+    },
+    sfxPowerUpEat: function() {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime;
+        for(let i=0; i<6; i++) this.playTone(200 + (i*50), 'sawtooth', t + (i*0.1), 0.1, 0.15);
+    },
+
+    start: function() {
+        if(!this.ctx) this.init();
+        if(this.ctx.state === 'suspended') this.ctx.resume();
+        this.isPlaying = true;
+        this.nextNoteTime = this.ctx.currentTime + 0.1;
+        this.schedule();
+    },
+    stop: function() {
+        this.isPlaying = false;
+        clearTimeout(this.schedulerID);
+    }
+};
+
+/**
+ * ============================================================================
+ * PARTE 2: MOTOR DE JUEGO (FÍSICA CORREGIDA)
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const TILE = 32;
+
+// --- AJUSTES DE FÍSICA PARA CORREGIR ALTURA DE SALTO ---
+const GRAVITY = 0.6;          // Gravedad ligeramente aumentada para saltos "snappy"
+const FRICTION = 0.8;
+const MOVE_SPEED = 0.6;       // Movimiento ligeramente más rápido
+const MAX_SPEED = 5.0;
+const JUMP_FORCE = -13.0;     // AUMENTADO (Antes -11) para asegurar saltos de 4 bloques
+const JUMP_CUTOFF = -6.0;     // AUMENTADO para mantener control de altura variable
+
+let cameraX = 0;
+let keys = { left: false, right: false, jump: false, run: false };
+let gameState = 'MENU'; 
+
+let player;
+let platforms = [];
+let enemies = [];
+let items = [];
+let particles = [];
+let levelWidth = 0;
+
+// CLASES
+class Entity {
+    constructor(x, y, w, h, color) {
+        this.x = x; this.y = y; this.w = w; this.h = h;
+        this.vx = 0; this.vy = 0;
+        this.color = color;
+        this.dead = false;
+    }
+    draw(ctx, cx) {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(Math.floor(this.x - cx), Math.floor(this.y), this.w, this.h);
+    }
+}
+
+class Particle extends Entity {
+    constructor(x, y, vx, vy, color) {
+        super(x, y, 8, 8, color);
+        this.vx = vx; this.vy = vy;
+        this.life = 60;
+    }
+    update() {
+        this.x += this.vx; this.y += this.vy;
+        this.vy += GRAVITY;
+        this.life--;
+        if(this.life <= 0) this.dead = true;
+    }
+}
+
+class Mushroom extends Entity {
+    constructor(x, y) {
+        super(x, y, 32, 32, '#e60012');
+        this.vx = 2; 
+        this.emerging = true;
+        this.emergeY = y - 32;
+    }
+    update() {
+        if (this.dead) return;
+        if (this.emerging) {
+            this.y -= 1;
+            if (this.y <= this.emergeY) {
+                this.emerging = false;
+                this.y = this.emergeY;
+            }
+            return;
+        }
+        this.vy += GRAVITY;
+        this.x += this.vx;
+
+        for (let p of platforms) {
+            if (rectIntersect(this.x + this.vx, this.y, this.w, this.h, p.x, p.y, p.w, p.h)) {
+                this.vx *= -1;
+            }
+        }
+        
+        let grounded = false;
+        for (let p of platforms) {
+             if (rectIntersect(this.x, this.y + this.vy, this.w, this.h, p.x, p.y, p.w, p.h)) {
+                if (this.vy > 0) {
+                    this.y = p.y - this.h;
+                    this.vy = 0;
+                    grounded = true;
+                }
+             }
+        }
+        if (!grounded) this.y += this.vy;
+        if (this.y > canvas.height) this.dead = true;
+    }
+    draw(ctx, cx) {
+        if (this.emerging && (this.y > this.emergeY + 32)) return; 
+        const x = Math.floor(this.x - cx);
+        const y = Math.floor(this.y);
+        ctx.fillStyle = '#ffcc99'; 
+        ctx.fillRect(x+8, y+16, 16, 16);
+        ctx.fillStyle = '#e60012'; 
+        ctx.fillRect(x, y, 32, 16);
+        ctx.fillStyle = '#fff'; 
+        ctx.fillRect(x+4, y+4, 8, 8);
+        ctx.fillRect(x+20, y+4, 8, 8);
+    }
+}
+
+class Player extends Entity {
+    constructor(x, y) {
+        super(x, y, 26, 26, '#ff0000');
+        this.big = false;
+        this.grounded = false;
+        this.invulnerable = 0;
+        this.facingRight = true;
+    }
+
+    grow() {
+        if (this.big) return;
+        this.big = true;
+        this.y -= 32; 
+        this.h = 58;  
+        this.w = 28;
+        NESAudio.sfxPowerUpEat();
+        gameState = 'PAUSED';
+        setTimeout(() => gameState = 'PLAYING', 600);
+    }
+
+    shrink() {
+        if (!this.big) {
+            resetLevel();
+            return;
+        }
+        this.big = false;
+        this.h = 26;
+        this.y += 32;
+        this.invulnerable = 120;
+        NESAudio.playNoise(NESAudio.ctx.currentTime, 0.5, 0.2);
+    }
+
+    update() {
+        if (this.invulnerable > 0) this.invulnerable--;
+
+        if (keys.left) { this.vx -= MOVE_SPEED; this.facingRight = false; }
+        if (keys.right) { this.vx += MOVE_SPEED; this.facingRight = true; }
+        
+        // Fricción y límites velocidad
+        this.vx *= FRICTION;
+        let currentMax = keys.run ? MAX_SPEED * 1.5 : MAX_SPEED;
+        if (this.vx > currentMax) this.vx = currentMax;
+        if (this.vx < -currentMax) this.vx = -currentMax;
+
+        this.x += this.vx;
+        this.handleCollisions(true);
+
+        this.vy += GRAVITY;
+        
+        // SALTO VARIABLE REVISADO
+        if (keys.jump && this.grounded) {
+            this.vy = JUMP_FORCE;
+            this.grounded = false;
+            NESAudio.sfxJump(this.big);
+        }
+        // Corte de salto más agresivo para control
+        if (!keys.jump && this.vy < JUMP_CUTOFF) {
+            this.vy = JUMP_CUTOFF;
+        }
+
+        this.y += this.vy;
+        this.grounded = false;
+        this.handleCollisions(false);
+
+        if (this.y > canvas.height) resetLevel();
+    }
+
+    handleCollisions(isX) {
+        for (let p of platforms) {
+            if (rectIntersect(this.x, this.y, this.w, this.h, p.x, p.y, p.w, p.h)) {
+                if (isX) {
+                    if (this.vx > 0) this.x = p.x - this.w;
+                    else if (this.vx < 0) this.x = p.x + p.w;
+                    this.vx = 0;
+                } else {
+                    if (this.vy > 0) { // Suelo
+                        this.y = p.y - this.h;
+                        this.grounded = true;
+                        this.vy = 0;
+                    } else if (this.vy < 0) { // Techo
+                        this.y = p.y + p.h;
+                        this.vy = 0;
+                        this.hitBlock(p);
+                    }
+                }
+            }
+        }
+    }
+
+    hitBlock(block) {
+        if (block.type === 2) { 
+            block.type = 4; 
+            NESAudio.sfxCoin(); 
+            if (Math.random() > 0.5) {
+                items.push(new Mushroom(block.x, block.y));
+                NESAudio.sfxPowerUpAppear();
+            }
+            createDebris(block.x, block.y, '#fbcc05');
+        } else if (block.type === 1 && this.big) { 
+             block.dead = true; 
+             NESAudio.playNoise(NESAudio.ctx.currentTime, 0.1, 0.3);
+             createDebris(block.x, block.y, '#b13425');
+        } else if (block.type === 1) { 
+             NESAudio.playTone(100, 'square', NESAudio.ctx.currentTime, 0.05, 0.1); 
+        }
+    }
+
+    draw(ctx, cx) {
+        if (this.invulnerable % 10 > 5) return; 
+
+        const x = Math.floor(this.x - cx);
+        const y = Math.floor(this.y);
+        
+        ctx.fillStyle = this.color; 
+        ctx.fillRect(x, y, this.w, this.h * 0.4); 
+        
+        ctx.fillStyle = '#0000ff'; 
+        ctx.fillRect(x+4, y + this.h * 0.4, this.w-8, this.h * 0.4);
+
+        ctx.fillStyle = '#ffcc99'; 
+        const faceY = this.big ? y + 8 : y + 4;
+        const faceX = this.facingRight ? x + this.w - 10 : x + 2;
+        ctx.fillRect(faceX, faceY, 8, 8);
+
+        ctx.fillStyle = '#660'; 
+        ctx.fillRect(x, y + this.h - 6, 10, 6);
+        ctx.fillRect(x + this.w - 10, y + this.h - 6, 10, 6);
+    }
+}
+
+class Goomba extends Entity {
+    constructor(x, y) {
+        super(x, y, 32, 32, '#8B4513');
+        this.vx = -1; 
+        this.squashed = false;
+        this.squashTimer = 0;
+    }
+    update() {
+        if (this.dead) return;
+        if (this.squashed) {
+            this.squashTimer++;
+            if (this.squashTimer > 20) this.dead = true;
+            return;
+        }
+        if (Math.abs(this.x - player.x) > 800) return;
+
+        this.vy += GRAVITY;
+        this.x += this.vx;
+
+        for (let p of platforms) {
+            if (rectIntersect(this.x + this.vx, this.y, this.w, this.h, p.x, p.y, p.w, p.h)) {
+                this.vx *= -1;
+            }
+        }
+        for (let p of platforms) {
+            if (rectIntersect(this.x, this.y + this.vy, this.w, this.h, p.x, p.y, p.w, p.h)) {
+                if(this.vy > 0) {
+                    this.y = p.y - this.h;
+                    this.vy = 0;
+                }
+            }
+        }
+        this.y += this.vy;
+    }
+    draw(ctx, cx) {
+        if (this.dead) return;
+        const x = Math.floor(this.x - cx);
+        const y = Math.floor(this.y);
+        
+        if (this.squashed) {
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x, y+16, 32, 16);
+        } else {
+            ctx.fillStyle = '#8B4513';
+            ctx.beginPath();
+            ctx.moveTo(x+8, y+32); ctx.lineTo(x+8, y+10);
+            ctx.quadraticCurveTo(x+16, y, x+24, y+10);
+            ctx.lineTo(x+24, y+32); ctx.fill();
+            ctx.fillStyle = '#000';
+            if (Math.floor(Date.now()/200)%2) {
+                ctx.fillRect(x, y+28, 10, 4); ctx.fillRect(x+22, y+28, 10, 4);
+            } else {
+                ctx.fillRect(x+4, y+28, 10, 4); ctx.fillRect(x+18, y+28, 10, 4);
+            }
+        }
+    }
+}
+
+function rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) {
+    return x2 < x1 + w1 && x2 + w2 > x1 && y2 < y1 + h1 && y2 + h2 > y1;
+}
+
+function createDebris(x, y, color) {
+    particles.push(new Particle(x, y, -2, -4, color));
+    particles.push(new Particle(x+16, y, 2, -4, color));
+    particles.push(new Particle(x, y+16, -2, -2, color));
+    particles.push(new Particle(x+16, y+16, 2, -2, color));
+}
+
+function initLevel() {
+    platforms = [];
+    enemies = [];
+    items = [];
+    particles = [];
+    
+    // Suelo
+    for(let i=0; i<80; i++) if(i!==69 && i!==70 && i!==86 && i!==87) platforms.push({x: i*32, y: canvas.height-40, w: 32, h: 40, type: 0, color: '#c84c0c'}); 
+    
+    const addPlat = (x, y, w, h, t) => platforms.push({x: x*32, y: canvas.height-40-(y*32), w: w*32, h: h*32, type: t, color: t===1?'#b13425':t===2?'#fbcc05':t===3?'#22b14c':'#8d5524', dead:false});
+    
+    // Tuberías
+    addPlat(28, 2, 2, 2, 3);
+    addPlat(38, 3, 2, 3, 3);
+    addPlat(46, 4, 2, 4, 3); // La tubería alta de 4 bloques (ahora alcanzable)
+    addPlat(57, 4, 2, 4, 3);
+
+    addPlat(16, 4, 1, 1, 2); 
+    addPlat(20, 4, 1, 1, 1);
+    addPlat(21, 4, 1, 1, 2);
+    addPlat(22, 4, 1, 1, 1);
+    addPlat(23, 4, 1, 1, 2);
+    addPlat(24, 4, 1, 1, 1);
+    addPlat(22, 8, 1, 1, 2); 
+
+    addPlat(77, 4, 1, 1, 1);
+    addPlat(78, 4, 1, 1, 2);
+    addPlat(79, 4, 1, 1, 1);
+    for(let i=0; i<8; i++) addPlat(80+i, 8, 1, 1, 1);
+
+    enemies.push(new Goomba(22*32, canvas.height-100));
+    enemies.push(new Goomba(40*32, canvas.height-100));
+    enemies.push(new Goomba(50*32, canvas.height-100));
+    enemies.push(new Goomba(52*32, canvas.height-100));
+
+    levelWidth = 150 * 32;
+    player = new Player(100, 100);
+    cameraX = 0;
+}
+
+function resetLevel() {
+    initLevel();
+    cameraX = 0;
+}
+
+function gameLoop() {
+    if (gameState === 'PLAYING') {
+        platforms = platforms.filter(p => !p.dead);
+        enemies = enemies.filter(e => !e.dead);
+        items = items.filter(i => !i.dead);
+        particles = particles.filter(p => !p.dead);
+
+        player.update();
+        items.forEach(i => i.update());
+        
+        items.forEach(i => {
+            if(rectIntersect(player.x, player.y, player.w, player.h, i.x, i.y, i.w, i.h)) {
+                if (i instanceof Mushroom) {
+                    player.grow();
+                    i.dead = true;
+                }
+            }
+        });
+
+        enemies.forEach(e => {
+            e.update();
+            if(rectIntersect(player.x, player.y, player.w, player.h, e.x, e.y, e.w, e.h)) {
+                if (e.squashed) return;
+                if (player.vy > 0 && player.y + player.h < e.y + e.h * 0.5) {
+                    e.squashed = true;
+                    player.vy = -6; 
+                    NESAudio.playNoise(NESAudio.ctx.currentTime, 0.05, 0.3);
+                } else if (player.invulnerable === 0) {
+                    player.shrink();
+                }
+            }
+        });
+
+        particles.forEach(p => p.update());
+
+        if (player.x > cameraX + canvas.width * 0.4) {
+            cameraX = player.x - canvas.width * 0.4;
+        }
+        if (cameraX < 0) cameraX = 0;
+    }
+
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function draw() {
+    ctx.fillStyle = '#5c94fc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (gameState === 'MENU') return;
+
+    platforms.forEach(p => {
+        if(p.dead) return;
+        const x = Math.floor(p.x - cameraX);
+        const y = Math.floor(p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(x, y, p.w, p.h);
+        
+        ctx.strokeStyle = "rgba(0,0,0,0.2)";
+        ctx.strokeRect(x,y,p.w,p.h);
+        if(p.type === 2) { 
+            ctx.fillStyle = "black";
+            ctx.font = "20px monospace";
+            ctx.fillText("?", x+10, y+24);
+        }
+        if(p.type === 1) { 
+             ctx.fillStyle = "rgba(0,0,0,0.2)";
+             ctx.fillRect(x+2, y+14, 28, 2);
+        }
+    });
+
+    items.forEach(i => i.draw(ctx, cameraX));
+    enemies.forEach(e => e.draw(ctx, cameraX));
+    particles.forEach(p => p.draw(ctx, cameraX));
+    player.draw(ctx, cameraX);
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, canvas.height-5, canvas.width, 5);
+}
+
+function resize() {
+    const wrapper = document.getElementById('game-wrapper');
+    canvas.width = wrapper.clientWidth;
+    canvas.height = wrapper.clientHeight;
+    if(gameState==='PLAYING') initLevel();
+}
+window.addEventListener('resize', resize);
+resize();
+
+window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space' || e.code === 'KeyZ') keys.jump = true;
+    if (e.code === 'KeyX') keys.run = true;
+});
+window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'ArrowRight') keys.right = false;
+    if (e.code === 'Space' || e.code === 'KeyZ') keys.jump = false;
+    if (e.code === 'KeyX') keys.run = false;
+});
+
+const touchMap = {
+    'btn-left': 'left', 'btn-right': 'right', 
+    'btn-jump': 'jump', 'btn-run': 'run'
+};
+
+['btn-left','btn-right','btn-jump','btn-run'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { 
+        e.preventDefault(); 
+        keys[touchMap[id]] = true; 
+        el.classList.add('pressed');
+    }, {passive:false});
+    el.addEventListener('touchend', (e) => { 
+        e.preventDefault(); 
+        keys[touchMap[id]] = false; 
+        el.classList.remove('pressed');
+    }, {passive:false});
+});
+
+document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('start-screen').style.display = 'none';
+    NESAudio.start(); 
+    initLevel();
+    gameState = 'PLAYING';
+    gameLoop();
+});
+
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+</script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NES Audio Architecture: Multi-Cartridge System</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            --nes-red: #ff0000;
+            --nes-black: #1a1a1a;
+            --nes-gray: #808080;
+            --screen-green: #33ff33;
+            --gold-zelda: #f4d03f;
+            --tetris-purple: #9b59b6;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            text-align: center;
+            user-select: none;
+        }
+
+        .console-container {
+            background: #222;
+            border: 4px solid #444;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+        }
+
+        /* Cartridge Slot Decoration */
+        .cart-slot {
+            height: 20px;
+            background: #000;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #555;
+            position: relative;
+        }
+        .cart-slot::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 10%; right: 10%;
+            height: 5px;
+            background: #333;
+        }
+
+        h1 {
+            font-size: 0.9rem;
+            color: var(--nes-red);
+            text-shadow: 2px 2px 0px #fff;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        canvas {
+            background-color: #000;
+            border: 2px solid var(--nes-gray);
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(51, 255, 51, 0.2);
+            width: 100%;
+            height: 120px;
+            image-rendering: pixelated;
+            margin-bottom: 20px;
+        }
+
+        .controls-area {
+            background: #111;
+            border: 2px solid #555;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .selector-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        
+        select {
+            background: #000;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--nes-gray);
+            border-radius: 0;
+            cursor: pointer;
+            outline: none;
+        }
+        select:focus {
+            border-color: var(--nes-red);
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 0.6rem;
+            color: #ccc;
+        }
+
+        .slider-group label {
+            width: 80px;
+            text-align: left;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            background: var(--nes-red);
+            border: 2px solid #fff;
+            cursor: pointer;
+            margin-top: -6px; 
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--nes-gray);
+            border-radius: 0;
+        }
+
+        button {
+            background: var(--nes-red);
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9rem;
+            padding: 15px 20px;
+            border: 4px solid #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite;
+            box-shadow: 4px 4px 0px #880000;
+            transition: transform 0.1s, box-shadow 0.1s;
+            width: 100%;
+        }
+
+        button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #880000;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 0.6rem;
+            color: var(--screen-green);
+            min-height: 1.2em;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .credits {
+            margin-top: 20px;
+            font-size: 0.5rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="console-container">
+        <div class="cart-slot"></div>
+        <h1 id="game-title">NES AUDIO ENGINE<br>MULTI-CART SYSTEM</h1>
+        
+        <canvas id="scope" width="600" height="150"></canvas>
+        
+        <div class="controls-area">
+            <div class="selector-group">
+                <label style="font-size: 0.6rem; color: #aaa; display:block; margin-bottom: 5px;">SELECT CARTRIDGE:</label>
+                <select id="song-select">
+                    <option value="mario">SUPER MARIO BROS (1985)</option>
+                    <option value="zelda">THE LEGEND OF ZELDA (1986)</option>
+                    <option value="tetris">TETRIS (TYPE-A) (1989)</option>
+                </select>
+            </div>
+
+            <div class="slider-group">
+                <label>SPEED</label>
+                <input type="range" id="tempo-slider" min="50" max="250" value="100">
+            </div>
+            <div class="slider-group">
+                <label>VOL</label>
+                <input type="range" id="vol-slider" min="0" max="100" value="50">
+            </div>
+        </div>
+
+        <button id="play-btn">INSERT COIN / PLAY</button>
+        
+        <div class="status" id="status-text">SYSTEM READY</div>
+
+        <div class="credits">
+            PULSE 1&2 (Square) | TRIANGLE (Bass) | NOISE (Perc)<br>
+            PROCEDURAL AUDIO GENERATION
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DEL MOTOR DE AUDIO ---
+        
+        let audioCtx;
+        let isPlaying = false;
+        let schedulerID;
+        let analyser;
+        let dataArray;
+        let canvas, canvasCtx;
+        let masterGainNode;
+        let noiseBuffer;
+        
+        // --- 2. BASE DE DATOS MUSICAL (ROMs) ---
+        // Frecuencias extendidas
+        var NOTE_MAP = {
+            'C2': 65.41, 'd2': 69.30, 'D2': 73.42, 'e2': 77.78, 'E2': 82.41, 'F2': 87.31, 'f2': 92.50, 'G2': 98.00, 'g2': 103.83, 'A2': 110.00, 'a2': 116.54, 'B2': 123.47,
+            'C3': 130.81, 'd3': 138.59, 'D3': 146.83, 'e3': 155.56, 'E3': 164.81, 'F3': 174.61, 'f3': 185.00, 'G3': 196.00, 'g3': 207.65, 'A3': 220.00, 'a3': 233.08, 'B3': 246.94,
+            'C4': 261.63, 'd4': 277.18, 'D4': 293.66, 'e4': 311.13, 'E4': 329.63, 'F4': 349.23, 'f4': 369.99, 'G4': 392.00, 'g4': 415.30, 'A4': 440.00, 'a4': 466.16, 'B4': 493.88,
+            'C5': 523.25, 'd5': 554.37, 'D5': 587.33, 'e5': 622.25, 'E5': 659.25, 'F5': 698.46, 'f5': 739.99, 'G5': 783.99, 'g5': 830.61, 'A5': 880.00, 'a5': 932.33, 'B5': 987.77,
+            'C6': 1046.50, 'd6': 1108.73, 'D6': 1174.66, 'e6': 1244.51, 'E6': 1318.51
+        };
+
+        // --- CANCIONES ---
+        const SONGS = {
+            mario: {
+                title: "SUPER MARIO BROS",
+                tempo: 100,
+                melody: [
+                    'E5', 'E5', null, 'E5', null, 'C5', 'E5', null, 'G5', null, null, null, 'G4', null, null, null,
+                    'C5', null, null, 'G4', null, null, 'E4', null, null, 'A4', null, 'B4', null, 'a4', 'A4', null,
+                    'G4', 'E5', 'G5', 'A5', null, 'F5', 'G5', null, 'E5', null, 'C5', 'D5', 'B4', null, null, null,
+                    'C5', null, null, 'G4', null, null, 'E4', null, null, 'A4', null, 'B4', null, 'a4', 'A4', null,
+                    'G4', 'E5', 'G5', 'A5', null, 'F5', 'G5', null, 'E5', null, 'C5', 'D5', 'B4', null, null, null
+                ],
+                harmony: [
+                    'f4', 'f4', null, 'f4', null, 'f4', 'f4', null, 'G4', null, null, null, 'G3', null, null, null,
+                    'E4', null, null, 'C4', null, null, 'G3', null, null, 'C4', null, 'D4', null, 'c4', 'C4', null,
+                    'C4', 'G4', 'B4', 'C5', null, 'A4', 'B4', null, 'A4', null, 'E4', 'F4', 'D4', null, null, null,
+                    'E4', null, null, 'C4', null, null, 'G3', null, null, 'C4', null, 'D4', null, 'c4', 'C4', null,
+                    'C4', 'G4', 'B4', 'C5', null, 'A4', 'B4', null, 'A4', null, 'E4', 'F4', 'D4', null, null, null
+                ],
+                bass: [
+                    'D3', 'D3', null, 'D3', null, 'D3', 'D3', null, 'G3', null, null, null, 'G2', null, null, null,
+                    'G3', null, 'C3', null, 'G2', 'C3', null, 'G2', 'C3', null, 'C3', null, 'G2', 'C3', null, 'G2',
+                    'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 
+                    'G3', null, 'C3', null, 'G2', 'C3', null, 'G2', 'C3', null, 'C3', null, 'G2', 'C3', null, 'G2',
+                    'F3', null, 'F3', null, 'C3', 'F3', null, 'C3', 'C3', null, 'A2', null, 'G2', null, 'G2', null
+                ],
+                drums: [
+                    2, 1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1,
+                    1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+                    1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+                    1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1,
+                    1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1
+                ]
+            },
+            zelda: {
+                title: "LEGEND OF ZELDA",
+                tempo: 150,
+                // Intro + Main Theme Loop (Simplificado a grid de 16th)
+                melody: [
+                    // INTRO
+                    'A#3', null, null, null, 'F3', null, null, null, 'A#3', null, 'A#3', 'C4', 'D4', 'D#4', 'F4', null,
+                    // MAIN THEME A (A# Major ish)
+                    'A#4', null, null, null, null, null, 'F4', null, null, null, 'A#3', null, null, null, null, null,
+                    'A#3', 'C4', 'D4', 'D#4', 'F4', null, null, null, 'F4', null, null, null, 'F4', 'F#4', 'G#4', 'A#4',
+                    'C5', null, null, null, null, null, 'A#4', null, null, null, 'F#4', null, null, null, 'G#4', null,
+                    'A#4', null, null, null, null, null, 'A#4', null, null, null, 'G#4', null, 'F#4', null, 'F4', null
+                ],
+                harmony: [
+                    // INTRO (Counter rhythm)
+                    'F3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null, 'F3', null,
+                    // MAIN THEME (Arpegios/Harmony)
+                    'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null,
+                    'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null, 'D4', null,
+                    'E4', null, 'E4', null, 'E4', null, 'E4', null, 'E4', null, 'E4', null, 'E4', null, 'E4', null,
+                    'F4', null, 'F4', null, 'F4', null, 'F4', null, 'F4', null, 'F4', null, 'F4', null, 'F4', null
+                ],
+                bass: [
+                    // Triangle Bass (Running eighths)
+                    'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null,
+                    'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null,
+                    'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null, 'A#2', null,
+                    'G#2', null, 'G#2', null, 'G#2', null, 'G#2', null, 'G#2', null, 'G#2', null, 'G#2', null, 'G#2', null,
+                    'F#2', null, 'F#2', null, 'F#2', null, 'F#2', null, 'F#2', null, 'F#2', null, 'F#2', null, 'F#2', null
+                ],
+                drums: [
+                    // Marching Snare (2 = Heavy Snare, 1 = Light Snare/Hat)
+                    2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 1,
+                    2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1,
+                    2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1,
+                    2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1,
+                    2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1
+                ]
+            },
+            tetris: {
+                title: "TETRIS (TYPE A)",
+                tempo: 140,
+                // Loop principal (Theme A)
+                melody: [
+                    'E5', null, 'B4', 'C5', 'D5', null, 'C5', 'B4', 'A4', null, 'A4', 'C5', 'E5', null, 'D5', 'C5',
+                    'B4', null, 'B4', 'C5', 'D5', null, 'E5', null, 'C5', null, 'A4', null, 'A4', null, null, null,
+                    null, 'D5', null, 'F5', 'A5', null, 'G5', 'F5', 'E5', null, null, 'C5', 'E5', null, 'D5', 'C5',
+                    'B4', null, 'B4', 'C5', 'D5', null, 'E5', null, 'C5', null, 'A4', null, 'A4', null, null, null
+                ],
+                harmony: [
+                    // Counter melody (Simpler version)
+                    'E4', null, 'E4', null, 'E4', null, 'E4', null, 'C4', null, 'C4', null, 'C4', null, 'C4', null,
+                    'G#3', null, 'G#3', null, 'G#3', null, 'G#3', null, 'A3', null, 'A3', null, 'A3', null, 'B3', 'C4',
+                    'D4', null, 'D4', null, 'D4', null, 'D4', null, 'C4', null, 'C4', null, 'C4', null, 'C4', null,
+                    'G#3', null, 'G#3', null, 'G#3', null, 'G#3', null, 'A3', null, 'A3', null, 'A3', null, 'A3', null
+                ],
+                bass: [
+                    // Classic Oom-pah bass
+                    'E3', null, 'E2', null, 'E3', null, 'E2', null, 'A3', null, 'A2', null, 'A3', null, 'A2', null,
+                    'G#3', null, 'G#2', null, 'G#3', null, 'G#2', null, 'A3', null, 'A2', null, 'A3', null, 'A2', null,
+                    'D3', null, 'D2', null, 'D3', null, 'D2', null, 'C3', null, 'C2', null, 'C3', null, 'C2', null,
+                    'E3', null, 'E2', null, 'E3', null, 'E2', null, 'A3', null, 'A2', null, 'A3', null, 'A2', null
+                ],
+                drums: [
+                    2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1,
+                    2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1,
+                    2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1,
+                    2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1
+                ]
+            }
+        };
+
+        // --- 3. ESTADO GLOBAL ---
+        let currentSongId = 'mario';
+        let currentSongData = SONGS['mario'];
+        let currentTempo = 100;
+        let nextNoteTime = 0.0;
+        let current16thNote = 0;
+
+        // --- 4. INICIALIZACIÓN DE AUDIO ---
+        function initAudio() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            
+            // Buffer de Ruido (1 segundo)
+            const bufferSize = audioCtx.sampleRate * 1.0; 
+            noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            analyser.connect(audioCtx.destination);
+            
+            masterGainNode = audioCtx.createGain();
+            masterGainNode.gain.value = document.getElementById('vol-slider').value / 100;
+            masterGainNode.connect(analyser);
+
+            return masterGainNode;
+        }
+
+        // --- 5. SINTETIZADORES ---
+        function playTone(freq, type, time, duration, vol = 0.1) {
+            if (!Number.isFinite(freq)) return;
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.value = freq;
+
+            // Envolvente rápida
+            const attack = 0.01;
+            const decay = 0.05;
+            const release = 0.05;
+
+            osc.connect(gainNode);
+            gainNode.connect(masterGainNode); // Conectar al master
+
+            gainNode.gain.setValueAtTime(0, time);
+            gainNode.gain.linearRampToValueAtTime(vol, time + attack);
+            gainNode.gain.linearRampToValueAtTime(vol * 0.8, time + attack + decay);
+            gainNode.gain.setValueAtTime(vol * 0.8, time + duration - release);
+            gainNode.gain.linearRampToValueAtTime(0, time + duration);
+
+            osc.start(time);
+            osc.stop(time + duration + 0.1);
+        }
+
+        function playNoise(time, duration, vol = 0.1) {
+            const source = audioCtx.createBufferSource();
+            source.buffer = noiseBuffer;
+            const gainNode = audioCtx.createGain();
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 1000;
+
+            source.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(masterGainNode);
+
+            gainNode.gain.setValueAtTime(vol, time);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, time + duration);
+
+            source.start(time);
+            source.stop(time + duration + 0.1);
+        }
+
+        // --- 6. SECUENCIADOR ---
+        function scheduleNote(beatNumber, time) {
+            const data = currentSongData;
+            // Bucle simple basado en la longitud de la melodía
+            const i = beatNumber % data.melody.length;
+            
+            const secondsPerBeat = 60.0 / currentTempo;
+            const sixteenthTime = secondsPerBeat / 4;
+
+            // Canal 1: Melodía (Square)
+            if (data.melody[i]) {
+                const freq = NOTE_MAP[data.melody[i]];
+                playTone(freq, 'square', time, sixteenthTime * 0.7, 0.15);
+            }
+
+            // Canal 2: Armonía (Square)
+            if (data.harmony[i]) {
+                const freq = NOTE_MAP[data.harmony[i]];
+                playTone(freq, 'square', time, sixteenthTime * 0.7, 0.10);
+            }
+
+            // Canal 3: Bajo (Triangle)
+            if (data.bass[i]) {
+                const freq = NOTE_MAP[data.bass[i]];
+                playTone(freq, 'triangle', time, sixteenthTime * 0.9, 0.25);
+            }
+
+            // Canal 4: Ruido (Drums)
+            if (data.drums[i]) {
+                const dur = data.drums[i] === 2 ? 0.1 : 0.03; 
+                const vol = data.drums[i] === 2 ? 0.12 : 0.05;
+                playNoise(time, dur, vol);
+            }
+        }
+
+        function scheduler() {
+            const secondsPerBeat = 60.0 / currentTempo;
+            const sixteenthTime = secondsPerBeat / 4;
+
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                scheduleNote(current16thNote, nextNoteTime);
+                nextNoteTime += sixteenthTime;
+                current16thNote++;
+            }
+            if (isPlaying) {
+                schedulerID = window.setTimeout(scheduler, 25);
+            }
+        }
+
+        // --- 7. INTERFAZ Y EVENTOS ---
+        const btn = document.getElementById('play-btn');
+        const statusText = document.getElementById('status-text');
+        const songSelect = document.getElementById('song-select');
+        const tempoSlider = document.getElementById('tempo-slider');
+        const volSlider = document.getElementById('vol-slider');
+        const gameTitle = document.getElementById('game-title');
+        const body = document.body;
+
+        // Cambio de Canción
+        songSelect.addEventListener('change', (e) => {
+            if (isPlaying) {
+                stopGame();
+            }
+            currentSongId = e.target.value;
+            currentSongData = SONGS[currentSongId];
+            
+            // Actualizar Tempo por defecto de la canción
+            currentTempo = currentSongData.tempo;
+            tempoSlider.value = currentTempo;
+            
+            statusText.textContent = "CARTRIDGE LOADED: " + currentSongData.title;
+            
+            // Efectos visuales temáticos
+            if(currentSongId === 'zelda') {
+                gameTitle.style.color = 'var(--gold-zelda)';
+                btn.style.background = 'var(--gold-zelda)';
+                btn.style.color = '#000';
+            } else if (currentSongId === 'tetris') {
+                gameTitle.style.color = 'var(--tetris-purple)';
+                btn.style.background = 'var(--tetris-purple)';
+                btn.style.color = '#fff';
+            } else {
+                gameTitle.style.color = 'var(--nes-red)';
+                btn.style.background = 'var(--nes-red)';
+                btn.style.color = '#fff';
+            }
+        });
+
+        tempoSlider.addEventListener('input', (e) => {
+            currentTempo = parseInt(e.target.value);
+        });
+
+        volSlider.addEventListener('input', (e) => {
+            if (masterGainNode) {
+                masterGainNode.gain.value = e.target.value / 100;
+            }
+        });
+
+        function stopGame() {
+            isPlaying = false;
+            window.clearTimeout(schedulerID);
+            if (audioCtx) audioCtx.close();
+            btn.textContent = "INSERT COIN / PLAY";
+            btn.style.boxShadow = "4px 4px 0px #444";
+            btn.style.transform = "none";
+            statusText.textContent = "GAME OVER";
+        }
+
+        btn.addEventListener('click', () => {
+            if (isPlaying) {
+                stopGame();
+                return;
+            }
+
+            // Start
+            initAudio();
+            
+            // Visualizer Setup
+            canvas = document.getElementById('scope');
+            canvasCtx = canvas.getContext('2d');
+            dataArray = new Uint8Array(analyser.fftSize);
+
+            isPlaying = true;
+            current16thNote = 0;
+            currentTempo = parseInt(tempoSlider.value);
+            nextNoteTime = audioCtx.currentTime + 0.1;
+            
+            scheduler();
+            drawScope();
+            
+            btn.textContent = "PAUSE GAME";
+            statusText.textContent = "NOW PLAYING: " + currentSongData.title;
+        });
+
+        function drawScope() {
+            if (!isPlaying) return;
+            requestAnimationFrame(drawScope);
+
+            analyser.getByteTimeDomainData(dataArray);
+
+            canvasCtx.fillStyle = 'rgb(0, 0, 0)';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            canvasCtx.lineWidth = 2;
+            
+            // Color de la onda según el juego
+            if (currentSongId === 'zelda') canvasCtx.strokeStyle = '#f4d03f';
+            else if (currentSongId === 'tetris') canvasCtx.strokeStyle = '#9b59b6';
+            else canvasCtx.strokeStyle = '#33ff33';
+
+            canvasCtx.beginPath();
+
+            const sliceWidth = canvas.width * 1.0 / analyser.fftSize;
+            let x = 0;
+
+            for (let i = 0; i < analyser.fftSize; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+
+                if (i === 0) {
+                    canvasCtx.moveTo(x, y);
+                } else {
+                    canvasCtx.lineTo(x, y);
+                }
+
+                x += sliceWidth;
+            }
+
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+        }
+    </script>
+</body>
+</html>

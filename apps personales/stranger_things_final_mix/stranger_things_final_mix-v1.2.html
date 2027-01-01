@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stranger Things - Pure DSP Implementation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Benguiat:ital,wght@1,700&display=swap');
+        
+        :root {
+            --stranger-red: #ff1100;
+            --stranger-glow: #aa0000;
+        }
+
+        body {
+            background-color: #000;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+            color: white;
+            user-select: none;
+        }
+
+        /* Efecto CRT / Scanlines */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Benguiat', serif;
+            font-size: clamp(3rem, 10vw, 8rem);
+            color: transparent;
+            -webkit-text-stroke: 2px var(--stranger-red);
+            text-transform: uppercase;
+            letter-spacing: -3px;
+            margin: 0;
+            position: relative;
+            z-index: 10;
+            text-shadow: 0 0 20px var(--stranger-glow);
+            animation: pulseTitle 8s infinite alternate;
+        }
+
+        .title-bar {
+            width: 60%;
+            height: 2px;
+            background: var(--stranger-red);
+            box-shadow: 0 0 10px var(--stranger-red);
+            margin: 10px 0 40px 0;
+            z-index: 10;
+        }
+
+        #visualizer {
+            width: 100%;
+            height: 300px;
+            position: absolute;
+            bottom: 0;
+            z-index: 5;
+            opacity: 0.8;
+        }
+
+        #controls {
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #start-btn {
+            padding: 15px 30px;
+            background: transparent;
+            border: 2px solid var(--stranger-red);
+            color: var(--stranger-red);
+            font-family: 'Benguiat', serif;
+            font-size: 1.5rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px var(--stranger-glow);
+            transition: all 0.3s;
+        }
+
+        #start-btn:hover {
+            background: var(--stranger-red);
+            color: black;
+            box-shadow: 0 0 40px var(--stranger-red);
+        }
+
+        #status {
+            font-size: 0.9rem;
+            color: #aaa;
+            letter-spacing: 2px;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes pulseTitle {
+            0% { text-shadow: 0 0 20px var(--stranger-glow); opacity: 1; }
+            100% { text-shadow: 0 0 5px var(--stranger-glow); opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 id="main-title">STRANGER<br>THINGS</h1>
+    <div class="title-bar"></div>
+
+    <div id="controls">
+        <button id="start-btn">INICIAR SECUENCIA</button>
+        <div id="status">ESPERANDO...</div>
+    </div>
+
+    <canvas id="visualizer"></canvas>
+
+    <script>
+        /**
+         * STRANGER THINGS THEME - FINAL VERSION
+         * Mejoras: Claridad Melódica (Staccato) + Estructura de Canción Dinámica
+         */
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+
+        // ==========================================
+        // 1. DATOS MUSICALES
+        // ==========================================
+        const BPM = 84;
+        const SECONDS_PER_BEAT = 60 / BPM;
+        const NOTE_DURATION = SECONDS_PER_BEAT / 4; // Semicorcheas (aprox 0.178s)
+
+        // Arpegio Cmaj7: C-E-G-B-C-B-G-E
+        const NOTE_FREQS = [
+            130.81, 164.81, 196.00, 246.94, 261.63, 246.94, 196.00, 164.81
+        ];
+
+        // ==========================================
+        // 2. CADENA DE EFECTOS
+        // ==========================================
+        let masterGain, analyser, compressor;
+        let delayNode, delayFeedback;
+        let reverbNode;
+
+        function initAudioChain() {
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.5;
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+
+            compressor = audioCtx.createDynamicsCompressor();
+            compressor.threshold.value = -24;
+            compressor.knee.value = 30;
+            compressor.ratio.value = 12;
+            compressor.attack.value = 0.003;
+            compressor.release.value = 0.25;
+
+            // TAPE DELAY (Más sutil ahora para evitar "barro")
+            delayNode = audioCtx.createDelay();
+            delayNode.delayTime.value = SECONDS_PER_BEAT * 0.75; 
+            
+            delayFeedback = audioCtx.createGain();
+            delayFeedback.gain.value = 0.25; // Feedback bajo para claridad
+
+            const delayFilter = audioCtx.createBiquadFilter();
+            delayFilter.type = 'lowpass';
+            delayFilter.frequency.value = 1000; // Delay muy oscuro
+
+            delayNode.connect(delayFilter);
+            delayFilter.connect(delayFeedback);
+            delayFeedback.connect(delayNode);
+
+            // REVERB (Corta y difusa)
+            reverbNode = audioCtx.createConvolver();
+            reverbNode.buffer = generateImpulse(2.0, 3.0); 
+            const reverbGain = audioCtx.createGain();
+            reverbGain.gain.value = 0.3; // Mezcla baja
+
+            // Ruteo
+            delayNode.connect(masterGain); // Delay al master
+            delayNode.connect(reverbNode); // Delay a reverb
+            reverbNode.connect(reverbGain);
+            reverbGain.connect(masterGain); // Reverb al master
+
+            masterGain.connect(compressor);
+            compressor.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        }
+
+        function generateImpulse(duration, decay) {
+            const length = audioCtx.sampleRate * duration;
+            const impulse = audioCtx.createBuffer(2, length, audioCtx.sampleRate);
+            const left = impulse.getChannelData(0);
+            const right = impulse.getChannelData(1);
+            for (let i = 0; i < length; i++) {
+                const n = i / length;
+                left[i] = (Math.random() * 2 - 1) * Math.pow(1 - n, decay);
+                right[i] = (Math.random() * 2 - 1) * Math.pow(1 - n, decay);
+            }
+            return impulse;
+        }
+
+        // ==========================================
+        // 3. INSTRUMENTOS (Staccato & Punchy)
+        // ==========================================
+
+        function playArpNote(freq, time, filterBrightness) {
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc2.type = 'square';
+            
+            osc1.frequency.value = freq;
+            osc2.frequency.value = freq;
+            osc2.detune.value = 3; // Menos detune para más enfoque
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.Q.value = 5; 
+
+            // Control dinámico del brillo
+            const baseFreq = 50 + (filterBrightness * 3500); 
+            
+            // Envolvente de Filtro MUY CORTA (Pluck)
+            filter.frequency.setValueAtTime(baseFreq, time);
+            filter.frequency.exponentialRampToValueAtTime(baseFreq + 1500, time + 0.01); // Ataque instantáneo
+            filter.frequency.exponentialRampToValueAtTime(baseFreq, time + 0.12); // Decay rápido
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(0.2, time + 0.005);
+            // Release agresivo: Silencio total antes de la siguiente nota
+            amp.gain.exponentialRampToValueAtTime(0.001, time + 0.14); 
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(amp);
+            amp.connect(delayNode); 
+            amp.connect(masterGain); 
+
+            osc1.start(time);
+            osc2.start(time);
+            
+            // Parar osciladores inmediatamente
+            osc1.stop(time + 0.15);
+            osc2.stop(time + 0.15);
+
+            osc1.onended = () => {
+                amp.disconnect();
+                filter.disconnect();
+            };
+        }
+
+        function playKick(time) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(80, time); 
+            osc.frequency.exponentialRampToValueAtTime(10, time + 0.3); // Caída de tono profunda
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(1.2, time);
+            amp.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+            
+            // Distorsión suave para que corte en la mezcla
+            const shaper = audioCtx.createWaveShaper();
+            shaper.curve = makeDistortionCurve(10);
+
+            osc.connect(shaper).connect(amp).connect(compressor); 
+
+            osc.start(time);
+            osc.stop(time + 0.35);
+
+            osc.onended = () => { amp.disconnect(); shaper.disconnect(); };
+        }
+
+        function playBass(time, freq) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, time);
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 150; 
+            filter.Q.value = 2;
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(0.6, time + 0.1); 
+            amp.gain.setValueAtTime(0.6, time + 3.5);
+            amp.gain.linearRampToValueAtTime(0, time + 4.0); 
+
+            osc.connect(filter);
+            filter.connect(amp);
+            amp.connect(masterGain);
+
+            osc.start(time);
+            osc.stop(time + 4.1); 
+            
+            osc.onended = () => { amp.disconnect(); filter.disconnect(); };
+        }
+
+        function makeDistortionCurve(amount) {
+            const k = amount;
+            const n_samples = 44100;
+            const curve = new Float32Array(n_samples);
+            for (let i = 0; i < n_samples; ++i) {
+                const x = (i * 2) / n_samples - 1;
+                curve[i] = (3 + k) * x * 20 * (Math.PI / 180) / (Math.PI + k * Math.abs(x));
+            }
+            return curve;
+        }
+
+        // ==========================================
+        // 4. SECUENCIADOR Y ESTRUCTURA DE CANCIÓN
+        // ==========================================
+        let nextNoteTime = 0.0;
+        let noteIndex = 0;
+        let timerID;
+
+        // ESTADO DE LA CANCIÓN
+        // Un compás (Bar) tiene 4 beats. 
+        // Como tocamos semicorcheas (1/16), hay 16 notas por compás.
+        function getArrangement(currentBar) {
+            // Estructura progresiva
+            if (currentBar < 2) return { filter: 0.1, kick: false, bass: false, status: "INTRO" };
+            if (currentBar < 4) return { filter: 0.3, kick: false, bass: true, status: "ENTRA EL BAJO" };
+            if (currentBar < 8) return { filter: 0.5, kick: true, bass: true, status: "RITMO (HEARTBEAT)" };
+            if (currentBar < 12) return { filter: 0.8, kick: true, bass: true, status: "CLÍMAX (FILTRO ABIERTO)" };
+            if (currentBar < 14) return { filter: 0.4, kick: false, bass: true, status: "BREAKDOWN" };
+            if (currentBar < 16) return { filter: 0.2, kick: false, bass: false, status: "OUTRO" };
+            return { filter: 0, kick: false, bass: false, status: "FIN" }; // Silencio
+        }
+
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                scheduleNote(noteIndex, nextNoteTime);
+                advanceNote();
+            }
+            if (isPlaying) timerID = requestAnimationFrame(scheduler);
+        }
+
+        function scheduleNote(index, time) {
+            const notesPerBar = 16;
+            const currentBar = Math.floor(index / notesPerBar);
+            const stepInBar = index % notesPerBar; // 0 a 15
+
+            const state = getArrangement(currentBar);
+
+            // Actualizar Texto de Estado
+            if (stepInBar === 0) {
+                document.getElementById('status').innerText = state.status;
+                document.getElementById('status').style.opacity = 1;
+            }
+
+            if (state.status === "FIN") {
+                isPlaying = false;
+                document.getElementById('start-btn').innerText = "REINICIAR";
+                document.getElementById('start-btn').classList.remove('hidden');
+                return;
+            }
+
+            // 1. ARPEGIO (Siempre activo)
+            // LFO local sutil para que no sea estático
+            const lfo = Math.sin(time * 0.5) * 0.1; 
+            const freq = NOTE_FREQS[index % 8];
+            playArpNote(freq, time, state.filter + lfo);
+
+            // 2. KICK (Heartbeat Pattern)
+            // Golpe en negras (cada 4 semicorcheas): 0, 4, 8, 12
+            if (state.kick) {
+                if (stepInBar % 4 === 0) {
+                    playKick(time);
+                }
+            }
+
+            // 3. BAJO (Cambio armónico simple)
+            // Se toca en el primer beat de cada 2 compases (32 notas)
+            if (state.bass) {
+                if (index % 32 === 0) {
+                    // Compases pares: C (65Hz), Impares: A (55Hz) para tensión
+                    // Lógica simple para variar:
+                    const isTension = (currentBar % 4 === 2 || currentBar % 4 === 3);
+                    const bassFreq = isTension ? 55.00 : 65.41; 
+                    playBass(time, bassFreq);
+                }
+            }
+        }
+
+        function advanceNote() {
+            nextNoteTime += NOTE_DURATION;
+            noteIndex++;
+        }
+
+        // ==========================================
+        // 5. VISUALIZADOR
+        // ==========================================
+        const canvas = document.getElementById('visualizer');
+        const canvasCtx = canvas.getContext('2d');
+
+        function draw() {
+            if(!isPlaying) return;
+            requestAnimationFrame(draw);
+            
+            const WIDTH = canvas.width;
+            const HEIGHT = canvas.height;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            // Usamos Frequency Data para ver las barras subir y bajar (más dinámico)
+            analyser.getByteFrequencyData(dataArray);
+
+            canvasCtx.fillStyle = 'rgba(0, 0, 0, 0.2)'; 
+            canvasCtx.fillRect(0, 0, WIDTH, HEIGHT);
+
+            const barWidth = (WIDTH / bufferLength) * 2.5;
+            let barHeight;
+            let x = 0;
+
+            for(let i = 0; i < bufferLength; i++) {
+                barHeight = dataArray[i];
+
+                // Rojo Stranger Things
+                const r = barHeight + 50;
+                const g = 0;
+                const b = 0;
+
+                canvasCtx.fillStyle = `rgb(${r},${g},${b})`;
+                canvasCtx.shadowBlur = 15;
+                canvasCtx.shadowColor = '#aa0000';
+
+                // Dibujar centrado verticalmente
+                canvasCtx.fillRect(x, HEIGHT - barHeight, barWidth, barHeight);
+
+                x += barWidth + 1;
+            }
+        }
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = 300;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // CONTROL
+        const startBtn = document.getElementById('start-btn');
+        startBtn.addEventListener('click', async () => {
+            if (isPlaying) return;
+            
+            await audioCtx.resume();
+            initAudioChain();
+            
+            // Resetear
+            nextNoteTime = audioCtx.currentTime + 0.1;
+            noteIndex = 0;
+            isPlaying = true;
+            
+            startBtn.classList.add('hidden');
+            
+            scheduler();
+            draw();
+        });
+
+    </script>
+</body>
+</html>

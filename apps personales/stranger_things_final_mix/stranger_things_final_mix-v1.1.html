@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stranger Things - Analog Remaster</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Benguiat:ital,wght@1,700&family=Roboto+Mono:wght@400;700&display=swap');
+        
+        :root {
+            --neon-red: #ff0033;
+            --deep-red: #4a000f;
+            --analog-black: #080808;
+        }
+
+        body {
+            background-color: var(--analog-black);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Roboto Mono', monospace;
+            color: #ccc;
+            user-select: none;
+        }
+
+        /* CRT Scanline Effect */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.8) 100%);
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        h1 {
+            font-family: 'Benguiat', serif;
+            font-size: clamp(3rem, 8vw, 7rem);
+            color: transparent;
+            -webkit-text-stroke: 2px var(--neon-red);
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            margin: 0;
+            z-index: 10;
+            text-shadow: 0 0 15px var(--neon-red);
+            filter: drop-shadow(0 0 30px var(--deep-red));
+            animation: flicker 6s infinite;
+        }
+
+        /* Las líneas sobre las letras */
+        .title-lines {
+            display: flex;
+            width: 70%;
+            justify-content: space-between;
+            margin-top: -10px;
+            margin-bottom: 40px;
+        }
+        .line {
+            height: 2px;
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red);
+        }
+        .line-l { width: 15%; }
+        .line-r { width: 83%; }
+
+        #visualizer-container {
+            width: 80%;
+            height: 200px;
+            position: relative;
+            border-bottom: 1px solid #331111;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            mask-image: linear-gradient(to bottom, transparent, black 20%, black 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, black 20%, black 100%);
+        }
+
+        #controls {
+            margin-top: 40px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        button {
+            background: transparent;
+            color: var(--neon-red);
+            border: 1px solid var(--neon-red);
+            padding: 15px 30px;
+            font-family: 'Benguiat', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px var(--deep-red);
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: var(--neon-red);
+            color: black;
+            box-shadow: 0 0 30px var(--neon-red);
+        }
+
+        .status-text {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: #666;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; filter: blur(0px); }
+            20%, 24%, 55% { opacity: 0.7; filter: blur(1px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <h1 id="title">STRANGER<br>THINGS</h1>
+    <div class="title-lines">
+        <div class="line line-l"></div>
+        <div class="line line-r"></div>
+    </div>
+
+    <div id="visualizer-container">
+        <canvas id="scope"></canvas>
+    </div>
+
+    <div id="controls">
+        <button id="start-btn">INICIAR EXPERIENCIA</button>
+        <div id="status" class="status-text">CARGANDO MÓDULOS ANALÓGICOS...</div>
+    </div>
+
+    <script>
+        /**
+         * STRANGER THINGS - ANALOG REMASTER ENGINE
+         * Focus: Envelope Snappiness, Warmth, Separation.
+         */
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+
+        // ==========================================
+        // 1. CONSTANTES MUSICALES Y DE INGENIERÍA
+        // ==========================================
+        const BPM = 84;
+        const SECONDS_PER_BEAT = 60 / BPM;
+        const SIXTEENTH_NOTE_TIME = SECONDS_PER_BEAT / 4; // ~0.178s
+
+        // Arpegio Cmaj7 Estricto
+        const ARP_FREQS = [
+            130.81, 164.81, 196.00, 246.94, // C3, E3, G3, B3
+            261.63, 246.94, 196.00, 164.81  // C4, B3, G3, E3
+        ];
+
+        // Configuración ADSR (La clave del "Pluck")
+        const ADSR = {
+            attack: 0.005,  // 5ms (Instantáneo pero sin click digital)
+            decay: 0.25,    // 250ms (Cae rápido)
+            sustain: 0.0,   // CERO. La nota muere aunque la tecla siga "pulsada".
+            release: 0.1    // 100ms (Cola final muy corta)
+        };
+
+        // ==========================================
+        // 2. BUSES Y EFECTOS GLOBALES
+        // ==========================================
+        let masterBus, chorusBus, delayBus, reverbBus;
+        let analyser;
+
+        async function initAudioEngine() {
+            await audioCtx.resume();
+
+            // --- MASTER CHAIN ---
+            // Limiter suave al final para evitar clipping digital
+            const limiter = audioCtx.createDynamicsCompressor();
+            limiter.threshold.value = -1.0;
+            limiter.knee.value = 0.0;
+            limiter.ratio.value = 20.0; // Brickwall
+            limiter.attack.value = 0.001;
+            limiter.release.value = 0.1;
+
+            masterBus = audioCtx.createGain();
+            masterBus.gain.value = 0.7; // Headroom
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+
+            // --- CHORUS JUNO (Estéreo Real) ---
+            // Creamos un bus específico para el chorus
+            chorusBus = createStereoChorus(audioCtx);
+
+            // --- TAPE DELAY (Feedback controlado) ---
+            delayBus = createTapeDelay(audioCtx);
+
+            // --- REVERB (Plate Corta) ---
+            reverbBus = createReverb(audioCtx);
+
+            // --- RUTEO (Mixing Console) ---
+            // Los sintes irán al Chorus primero
+            
+            // Chorus -> Delay -> Master
+            chorusBus.output.connect(delayBus.input);
+            chorusBus.output.connect(masterBus); // Dry signal (Chorus wet/dry handled inside)
+
+            // Delay -> Reverb -> Master
+            delayBus.output.connect(masterBus);
+            delayBus.output.connect(reverbBus.input); // Send delay tails to reverb
+
+            // Reverb -> Master
+            reverbBus.output.connect(masterBus);
+
+            // Master -> Limiter -> Analyser -> Speakers
+            masterBus.connect(limiter);
+            limiter.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        }
+
+        // --- EFECTO: CHORUS ESTÉREO ---
+        function createStereoChorus(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            const splitter = ctx.createChannelSplitter(2);
+            const merger = ctx.createChannelMerger(2);
+
+            input.connect(splitter);
+
+            // Canal Izquierdo
+            const delayL = ctx.createDelay();
+            delayL.delayTime.value = 0.015; // 15ms base
+            const oscL = ctx.createOscillator();
+            oscL.frequency.value = 0.4; // Hz
+            const gainL = ctx.createGain();
+            gainL.gain.value = 0.002; // Profundidad
+            oscL.connect(gainL).connect(delayL.delayTime);
+            oscL.start();
+            splitter.connect(delayL, 0);
+            delayL.connect(merger, 0, 0);
+
+            // Canal Derecho (Ligeramente diferente para anchura)
+            const delayR = ctx.createDelay();
+            delayR.delayTime.value = 0.020; // 20ms base
+            const oscR = ctx.createOscillator();
+            oscR.frequency.value = 0.55; // Hz (Desincronizado)
+            const gainR = ctx.createGain();
+            gainR.gain.value = 0.002; 
+            oscR.connect(gainR).connect(delayR.delayTime); // Fase invertida virtual
+            oscR.start();
+            splitter.connect(delayR, 1);
+            delayR.connect(merger, 0, 1);
+
+            merger.connect(output);
+            return { input, output };
+        }
+
+        // --- EFECTO: TAPE DELAY ---
+        function createTapeDelay(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            output.gain.value = 0.4; // Nivel de mezcla del delay
+
+            const delay = ctx.createDelay();
+            delay.delayTime.value = SIXTEENTH_NOTE_TIME * 3; // Dotted 8th (aprox)
+            
+            const feedback = ctx.createGain();
+            feedback.gain.value = 0.25; // BAJO FEEDBACK para evitar barro
+
+            // Filtro dentro del loop (Tape degradation)
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 800; // Muy oscuro, solo ecos graves
+            filter.Q.value = 0.5;
+
+            input.connect(delay);
+            delay.connect(filter);
+            filter.connect(feedback);
+            feedback.connect(delay);
+            
+            filter.connect(output);
+
+            return { input, output };
+        }
+
+        // --- EFECTO: REVERB (Impulse Response Gen) ---
+        function createReverb(ctx) {
+            const input = ctx.createGain();
+            const output = ctx.createGain();
+            output.gain.value = 0.15; // MEZCLA BAJA (Solo aire)
+
+            const convolver = ctx.createConvolver();
+            
+            // Generar Impulso "Plate" (Decay rápido, alta densidad inicial)
+            const duration = 1.5;
+            const decay = 4.0;
+            const len = ctx.sampleRate * duration;
+            const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
+            
+            for (let c = 0; c < 2; c++) {
+                const channelData = buffer.getChannelData(c);
+                for (let i = 0; i < len; i++) {
+                    // Ruido blanco con caída exponencial
+                    channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+                }
+            }
+            convolver.buffer = buffer;
+
+            input.connect(convolver);
+            convolver.connect(output);
+            return { input, output };
+        }
+
+        // ==========================================
+        // 3. INSTRUMENTOS (SÍNTESIS PROCEDIMENTAL)
+        // ==========================================
+
+        // --- EL ARPEGIO (Juno/Moog Style) ---
+        function triggerArpNote(freq, time, filterOpening) {
+            // 1. Osciladores (Saw para calidez, Square para cuerpo)
+            const osc1 = audioCtx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc1.frequency.value = freq;
+            
+            const osc2 = audioCtx.createOscillator();
+            osc2.type = 'square';
+            osc2.frequency.value = freq;
+            osc2.detune.value = 4; // Chorus natural leve antes del chorus real
+
+            // 2. Filtro (LPF 24dB simulado)
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.Q.value = 6; // Resonancia "Moog"
+
+            // Envolvente del Filtro (Filter Sweep por nota)
+            // Empieza oscuro (100Hz) y se abre según la progresión de la canción
+            const baseCutoff = 100 + (filterOpening * 2500); 
+            const envelopeAmt = 1500; // Cuánto "abre" el filtro cada nota
+
+            filter.frequency.setValueAtTime(baseCutoff, time);
+            // Ataque instantáneo al pico del filtro
+            filter.frequency.linearRampToValueAtTime(baseCutoff + envelopeAmt, time + ADSR.attack); 
+            // Cae rápidamente (Pluck)
+            filter.frequency.exponentialRampToValueAtTime(baseCutoff, time + ADSR.decay);
+
+            // 3. Amplificador (VCA - Envolvente de Volumen)
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            
+            // A: Attack
+            amp.gain.linearRampToValueAtTime(0.25, time + ADSR.attack);
+            // D: Decay (baja a casi silencio si sustain es 0)
+            amp.gain.exponentialRampToValueAtTime(0.001, time + ADSR.decay);
+            // R: Release (Seguridad)
+            amp.gain.linearRampToValueAtTime(0, time + ADSR.decay + ADSR.release);
+
+            // Conexiones
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(amp);
+            
+            // Enviar al Chorus Bus (que luego va al delay y master)
+            amp.connect(chorusBus.input);
+
+            // Start & Stop
+            osc1.start(time);
+            osc2.start(time);
+            
+            // Stop estricto: La nota muere antes de que empiece la siguiente para evitar "barro"
+            const stopTime = time + ADSR.decay + ADSR.release;
+            osc1.stop(stopTime);
+            osc2.stop(stopTime);
+
+            // Garbage collection manual
+            osc1.onended = () => {
+                amp.disconnect();
+                filter.disconnect();
+            };
+        }
+
+        // --- HEARTBEAT KICK (Bombo Latido) ---
+        function triggerKick(time) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            
+            // Pitch Envelope: Caída rápida de 60Hz a 0Hz
+            osc.frequency.setValueAtTime(60, time);
+            osc.frequency.exponentialRampToValueAtTime(1, time + 0.3);
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(1.2, time);
+            amp.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+
+            // Soft Clipper para darle armónicos
+            const shaper = audioCtx.createWaveShaper();
+            shaper.curve = new Float32Array([-0.5, 0.5]); // Clipping muy simple
+
+            osc.connect(shaper).connect(amp).connect(masterBus);
+
+            osc.start(time);
+            osc.stop(time + 0.35);
+            osc.onended = () => amp.disconnect();
+        }
+
+        // --- BASS DRONE (Sintetizador de Bajo) ---
+        function triggerBass(time, freq) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = freq;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 180; // Muy grave
+            filter.Q.value = 2;
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0, time);
+            amp.gain.linearRampToValueAtTime(0.6, time + 0.2); // Ataque lento
+            amp.gain.setValueAtTime(0.6, time + 3.0);
+            amp.gain.linearRampToValueAtTime(0, time + 4.0); // Release
+
+            osc.connect(filter).connect(amp).connect(masterBus);
+
+            osc.start(time);
+            osc.stop(time + 4.1);
+            osc.onended = () => amp.disconnect();
+        }
+
+        // ==========================================
+        // 4. SECUENCIADOR Y LÓGICA
+        // ==========================================
+        let nextNoteTime = 0.0;
+        let sequencerStep = 0;
+        let timerWorker = null;
+
+        function scheduler() {
+            // Mirar hacia adelante 100ms
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                scheduleStep(sequencerStep, nextNoteTime);
+                nextNoteTime += SIXTEENTH_NOTE_TIME;
+                sequencerStep++;
+            }
+            if (isPlaying) requestAnimationFrame(scheduler);
+        }
+
+        function scheduleStep(step, time) {
+            const stepIndex = step % 16; // Posición en el compás (0-15)
+            const barIndex = Math.floor(step / 16); // Número de compás
+
+            // --- ESTADO DE LA CANCIÓN (ARRANGEMENT) ---
+            // Definimos la apertura del filtro (0.0 a 1.0) y qué instrumentos suenan
+            let filterOp = 0.0;
+            let playKickNow = false;
+            let playBassNow = false;
+            let bassNote = 65.41; // C2
+
+            // Intro (Bar 0-3): Muy oscuro, filtro cerrado.
+            if (barIndex < 4) {
+                filterOp = 0.05 + (barIndex * 0.05); // Abre muy lento
+            } 
+            // Entrada Bajo (Bar 4-11): Filtro abre más, bajo entra.
+            else if (barIndex < 12) {
+                filterOp = 0.3 + ((barIndex - 4) * 0.02);
+                playBassNow = (stepIndex === 0 && step % 32 === 0); // Cada 2 compases
+            }
+            // Ritmo (Bar 12-19): Kick entra, filtro medio.
+            else if (barIndex < 20) {
+                filterOp = 0.6;
+                playBassNow = (stepIndex === 0 && step % 32 === 0);
+                playKickNow = (stepIndex % 4 === 0); // Negras
+                // Variación armónica del bajo (A1) en compases clave
+                if (barIndex % 4 >= 2) bassNote = 55.00; // A1
+            }
+            // Clímax (Bar 20-24): Filtro brillante.
+            else if (barIndex < 25) {
+                filterOp = 0.9;
+                playBassNow = (stepIndex === 0 && step % 32 === 0);
+                playKickNow = (stepIndex % 4 === 0);
+            }
+            // Outro: Todo se apaga
+            else if (barIndex < 28) {
+                filterOp = 0.2;
+                playBassNow = (stepIndex === 0 && step % 32 === 0);
+            } else {
+                isPlaying = false;
+                resetUI();
+                return;
+            }
+
+            // LFO lento para el filtro (respiración)
+            const lfo = Math.sin(time * 0.2) * 0.1;
+
+            // 1. Disparar Arpegio
+            const noteFreq = ARP_FREQS[stepIndex % 8];
+            triggerArpNote(noteFreq, time, Math.max(0, filterOp + lfo));
+
+            // 2. Disparar Kick
+            if (playKickNow) triggerKick(time);
+
+            // 3. Disparar Bajo
+            if (playBassNow) triggerBass(time, bassNote);
+
+            // Actualizar UI
+            updateStatus(barIndex);
+        }
+
+        // ==========================================
+        // 5. INTERFAZ Y VISUALIZADOR
+        // ==========================================
+        const startBtn = document.getElementById('start-btn');
+        const statusDiv = document.getElementById('status');
+        const canvas = document.getElementById('scope');
+        const ctx = canvas.getContext('2d');
+
+        function updateStatus(bar) {
+            let text = "";
+            if (bar < 4) text = "SECUENCIA: INTRO (OSCURO)";
+            else if (bar < 12) text = "SECUENCIA: BAJO ENTRA (WARM UP)";
+            else if (bar < 20) text = "SECUENCIA: RITMO (HEARTBEAT)";
+            else if (bar < 25) text = "SECUENCIA: CLÍMAX";
+            else text = "SECUENCIA: FADE OUT";
+            
+            if (statusDiv.innerText !== text) {
+                statusDiv.innerText = text;
+            }
+        }
+
+        function resetUI() {
+            startBtn.innerText = "REINICIAR";
+            startBtn.style.display = 'inline-block';
+            statusDiv.style.opacity = '0';
+        }
+
+        // Visualizador tipo Osciloscopio (Waveform)
+        function drawScope() {
+            if (!isPlaying) return;
+            requestAnimationFrame(drawScope);
+
+            const bufferLen = analyser.frequencyBinCount;
+            const data = new Uint8Array(bufferLen);
+            analyser.getByteTimeDomainData(data);
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = 'rgba(8, 8, 8, 0.2)'; // Trail
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ff0033';
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#ff0033';
+
+            ctx.beginPath();
+            const sliceW = w * 1.0 / bufferLen;
+            let x = 0;
+
+            for (let i = 0; i < bufferLen; i++) {
+                const v = data[i] / 128.0;
+                const y = v * h / 2;
+
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+
+                x += sliceW;
+            }
+            ctx.lineTo(w, h / 2);
+            ctx.stroke();
+        }
+
+        function resizeCanvas() {
+            canvas.width = document.getElementById('visualizer-container').offsetWidth;
+            canvas.height = document.getElementById('visualizer-container').offsetHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // START HANDLER
+        startBtn.addEventListener('click', async () => {
+            if (isPlaying) return;
+            
+            statusDiv.style.opacity = '1';
+            startBtn.style.display = 'none';
+            statusDiv.innerText = "INICIANDO...";
+
+            await initAudioEngine();
+            
+            // Reset timing
+            nextNoteTime = audioCtx.currentTime + 0.1;
+            sequencerStep = 0;
+            isPlaying = true;
+            
+            resizeCanvas();
+            scheduler();
+            drawScope();
+        });
+
+    </script>
+</body>
+</html>

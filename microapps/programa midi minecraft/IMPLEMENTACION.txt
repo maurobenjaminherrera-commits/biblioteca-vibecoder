@@ -1,0 +1,11 @@
+ESTARIA BUENO HACER UNA APP QUE CARGUE EN GITHUB QUE TENGA MINI APPS O JUEGOS QUE VAYA HACIENDO MINI QUE CORRAN EN UN SOLO HTML Y CON ESO PONERLAS EN UNA CARPETA Y PUEDA CLASIFICARLA CON UN JSON tipo filtrar por tags o categorías y ponerle alguna foto par la tarjeta en base 64 o código css. además que cargue tos mis microapps y juegos o cosas que hago con la ia.
+
+
+-cosas que se me ocurrían implementar
+-un programa para importar el sistema de la app de notas musicales y poder sacar un datapack
+-un programa que cargues musica o cosas asi y te cree un datapack con las musicas que cargaste. 
+-algún otro programa que también haga algo con datapacks
+-Un programa para comprimir todo tipo de fotos
+-transformar archivos a distintos formatos en local
+-minjuegos que hice cuando no existían los agentes
+-minijuegos de un soplo HTML.

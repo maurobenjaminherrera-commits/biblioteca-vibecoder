@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biblioteca Vibecoder</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">⚡</div>
+        <div>
+          <h1 id="siteTitle">Biblioteca Vibecoder</h1>
+          <p id="siteSubtitle">Archivo vivo de microapps, juegos de un solo HTML y proyectos personales históricos.</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="modeBadge" class="mode-badge" title="Estado de conexión con el servidor local">
+          <span class="dot"></span>
+          <span id="modeText">Detectando modo...</span>
+        </span>
+        <button id="btnScan" class="btn btn-secondary" title="Detectar nuevas carpetas, HTMLs y readme.md">
+          <span>↻</span> Escanear carpetas
+        </button>
+        <button id="btnConfig" class="btn btn-primary">
+          <span>⚙</span> Configurar
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats & Navigation Tabs -->
+    <section class="controls-panel">
+      <div class="tabs-row">
+        <div class="nav-tabs" role="tablist">
+          <button class="nav-tab active" data-view="all">
+            Home (Todas) <span class="count" id="countAll">0</span>
+          </button>
+          <button class="nav-tab" data-view="microapps">
+            Microapps <span class="count" id="countMicroapps">0</span>
+          </button>
+          <button class="nav-tab" data-view="apps personales">
+            Apps Personales <span class="count" id="countPersonal">0</span>
+          </button>
+          <button class="nav-tab" data-view="historico">
+            Históricas <span class="count" id="countHistoric">0</span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input type="search" id="searchInput" placeholder="Buscar por nombre, descripción, tag o archivo..." />
+        </div>
+      </div>
+
+      <div class="filters-row">
+        <div class="filter-group">
+          <span class="filter-label">Categorías:</span>
+          <div id="categoryFilters" class="chips-wrap"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Tags:</span>
+          <div id="tagFilters" class="chips-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid -->
+    <main>
+      <div id="appsGrid" class="apps-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📂</div>
+        <h3>No se encontraron apps con estos filtros</h3>
+        <p>Prueba limpiar la búsqueda o agrega una nueva carpeta en <code>microapps/</code> o <code>apps personales/</code> y pulsa <strong>Escanear carpetas</strong>.</p>
+        <button id="btnClearFilters" class="btn btn-secondary">Limpiar filtros</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal (Card Click -> README + Versions + Live Preview) -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-detail">
+      <div class="modal-header">
+        <div>
+          <div class="detail-badges" id="detailBadges"></div>
+          <h2 id="detailTitle">Nombre de la App</h2>
+          <p id="detailDesc" class="detail-desc"></p>
+        </div>
+        <button class="icon-btn" id="closeDetailModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="detail-layout">
+        <!-- Left Sidebar: Version Cards -->
+        <aside class="detail-versions-sidebar">
+          <div class="versions-sidebar-header">
+            <span>Versiones</span>
+            <span id="detailVersionsCount" class="badge badge-version">0</span>
+          </div>
+          <div id="versionCardsList" class="version-cards-list"></div>
+        </aside>
+
+        <!-- Right Content: Toolbar + Preview + README -->
+        <div class="detail-main">
+          <div class="detail-toolbar">
+            <div class="selected-version-info">
+              <span class="muted-small">Seleccionada:</span>
+              <strong id="selectedVersionLabel" class="mono">—</strong>
+            </div>
+            <div class="detail-actions">
+              <button id="btnTogglePreview" class="btn btn-secondary">👁 Vista previa</button>
+              <a id="btnOpenVersion" class="btn btn-primary" href="#" target="_blank" rel="noopener">↗ Abrir app</a>
+              <button id="btnEditFromDetail" class="btn btn-ghost">⚙ Editar</button>
+            </div>
+          </div>
+
+          <div id="previewContainer" class="preview-container hidden">
+            <div class="preview-bar">
+              <span id="previewUrlLabel" class="mono"></span>
+              <button id="btnClosePreview" class="btn btn-ghost btn-sm">Cerrar vista previa</button>
+            </div>
+            <iframe id="previewFrame" title="Vista previa de la microapp"></iframe>
+          </div>
+
+          <div class="modal-body detail-body">
+            <div class="detail-meta-row">
+              <div id="detailTags" class="card-tags"></div>
+              <div id="detailPath" class="mono muted-path"></div>
+            </div>
+
+            <div class="readme-box">
+              <div class="readme-header">
+                <span class="mono">README.md</span>
+                <span id="readmePathLabel" class="muted-small mono"></span>
+              </div>
+              <article id="readmeContent" class="markdown-body">
+                Cargando documentación...
+              </article>
+            </div>
+
+            <div id="promptBox" class="prompt-box hidden">
+              <div class="prompt-header">
+                <div class="prompt-header-title">
+                  <span>💬 Prompt original</span>
+                  <span id="promptPathLabel" class="muted-small mono"></span>
+                </div>
+                <button id="btnCopyPrompt" type="button" class="btn btn-secondary btn-sm">Copiar prompt</button>
+              </div>
+              <pre id="promptContent" class="prompt-body"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configuration Modal -->
+  <div id="configModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-config">
+      <div class="modal-header">
+        <div>
+          <h2>Configurar Biblioteca</h2>
+          <p class="muted-small">Administra categorías, tags, nombres, descripciones y versiones en <code>app.json</code>.</p>
+        </div>
+        <button class="icon-btn" id="closeConfigModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="config-tabs">
+        <button class="config-tab active" data-ctab="apps">Apps (<span id="cfgAppsCount">0</span>)</button>
+        <button class="config-tab" data-ctab="taxonomy">Categorías y Tags</button>
+        <button class="config-tab" data-ctab="json">app.json</button>
+      </div>
+
+      <div class="modal-body config-body">
+        <!-- Tab 1: Apps Editor -->
+        <div id="cfgTabApps" class="cfg-pane active">
+          <div class="cfg-apps-layout">
+            <aside class="cfg-apps-sidebar">
+              <div class="cfg-sidebar-actions">
+                <button id="btnAddApp" class="btn btn-secondary btn-sm">+ Nueva app</button>
+                <button id="btnScanInConfig" class="btn btn-ghost btn-sm" title="Buscar carpetas nuevas">↻ Escanear</button>
+              </div>
+              <div id="cfgAppsList" class="cfg-apps-list"></div>
+            </aside>
+
+            <div id="cfgAppEditor" class="cfg-app-editor">
+              <div class="cfg-empty-editor">Selecciona una app de la lista para editarla.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Categories, Tags & Site Info -->
+        <div id="cfgTabTaxonomy" class="cfg-pane">
+          <div class="taxonomy-grid">
+            <div class="panel-card">
+              <h3>Información de la Biblioteca</h3>
+              <div class="form-field">
+                <label for="cfgSiteTitle">Título del Home</label>
+                <input type="text" id="cfgSiteTitle" />
+              </div>
+              <div class="form-field">
+                <label for="cfgSiteSubtitle">Subtítulo</label>
+                <input type="text" id="cfgSiteSubtitle" />
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h3>Categorías</h3>
+              <div class="inline-add">
+                <input type="text" id="newCategoryInput" placeholder="Nueva categoría (ej. IA, Audio, Arte...)" />
+                <button id="btnAddCategory" class="btn btn-secondary btn-sm">Agregar</button>
+              </div>
+              <div id="cfgCategoriesList" class="editable-chips"></div>
+            </div>
+
+            <div class="panel-card">
+              <h3>Tags</h3>
+              <div class="inline-add">
+                <input type="text" id="newTagInput" placeholder="Nuevo tag (ej. canvas, retro, juego...)" />
+                <button id="btnAddTag" class="btn btn-secondary btn-sm">Agregar</button>
+              </div>
+              <div id="cfgTagsList" class="editable-chips"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Raw app.json -->
+        <div id="cfgTabJson" class="cfg-pane">
+          <div class="json-toolbar">
+            <span class="muted-small">Este JSON corresponde a tu archivo <code>app.json</code> en la raíz del proyecto.</span>
+            <div class="json-actions">
+              <button id="btnCopyJson" class="btn btn-secondary btn-sm">Copiar JSON</button>
+              <button id="btnDownloadJson" class="btn btn-secondary btn-sm">Descargar app.json</button>
+            </div>
+          </div>
+          <textarea id="jsonPreview" class="json-editor mono" spellcheck="false"></textarea>
+          <div class="json-apply-row">
+            <button id="btnApplyRawJson" class="btn btn-ghost btn-sm">Aplicar cambios del texto JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div id="saveHint" class="muted-small"></div>
+        <div class="footer-actions">
+          <button id="btnCancelConfig" class="btn btn-ghost">Cancelar</button>
+          <button id="btnSaveConfig" class="btn btn-primary">Guardar en app.json</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

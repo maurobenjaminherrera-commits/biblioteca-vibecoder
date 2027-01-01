@@ -1,0 +1,25 @@
+Actúa como un Ingeniero de Audio Senior y Desarrollador Full Stack experto en la Web Audio API y procesamiento de señales digitales (DSP). Tu objetivo es escribir un único archivo HTML autónomo (que contenga HTML, CSS y JS) que recree sintéticamente y con precisión el tema principal de "Stranger Things" de Kyle Dixon.
+
+REGLA ABSOLUTA: No puedes usar archivos de audio externos (mp3/wav). Todo el sonido debe generarse en tiempo real mediante osciladores, filtros y nodos de ganancia (Síntesis Procedimental).
+
+Debes simular la siguiente cadena de señal analógica específica para lograr el carácter "vintage":
+
+1. EL MOTOR DE SÍNTESIS (Virtual Analog):
+   - Para los Pads (Roland Juno-6/106): Implementa osciladores de onda diente de sierra (Sawtooth). Es CRUCIAL que programes un efecto de "Chorus" estéreo personalizado (usando múltiples líneas de retardo moduladas por LFOs) para imitar el chorus analógico ruidoso del Juno.
+   - Para el Bajo y Arpegios (Moog Mother-32/Minimoog): Usa ondas cuadradas y diente de sierra. Implementa un Filtro Paso Bajo (Low Pass Filter) de 24dB/octava con envolvente ADSR dedicada para lograr ese sonido "snappy" y percusivo del Moog.
+   - Para las Texturas (Prophet-5/Oberheim): Añade una ligera desafinación aleatoria ("detune drift") a los osciladores para simular la inestabilidad de voltaje de los circuitos analógicos antiguos (Oberheim Two-Voice).
+
+2. EFECTOS Y PROCESAMIENTO (El color "Tape"):
+   - Tape Delay (Roland Space Echo RE-201): Crea una función de delay que filtre las frecuencias altas en cada repetición (feedback loop) para simular la degradación de la cinta magnética.
+   - Saturación y Compresión: Aplica una suave distorsión de onda (waveshaper) en el bus maestro para simular la compresión de cinta y calidez analógica.
+
+3. COMPOSICIÓN MUSICAL:
+   - BPM: 84.
+   - Secuencia: Programa el arpegio icónico de notas corcheas (C - E - G - B - C - B - G - E) subiendo y bajando filtros gradualmente para crear tensión.
+
+4. INTERFAZ VISUAL:
+   - Diseña una interfaz estilo "Upside Down" / 80s Retrowave.
+   - Incluye un visualizador de espectro en Canvas que reaccione al audio en tiempo real con colores neón (rojo y cian).
+   - Un botón de "INICIAR LA EXPERIENCIA" estilizado.
+
+Escribe el código completo, optimizado y sin interrupciones.

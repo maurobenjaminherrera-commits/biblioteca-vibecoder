@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertidor de Archivos v1.1</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #09090b; color: #f4f4f5; max-width: 780px; margin: 40px auto; padding: 20px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .badge { background: #10b98122; color: #34d399; border: 1px solid #10b98155; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+    textarea { width: 100%; height: 150px; margin: 10px 0; padding: 14px; border-radius: 12px; border: 1px solid #27272a; background: #18181b; color: #fafafa; font-family: ui-monospace, monospace; box-sizing: border-box; resize: vertical; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    button { background: #27272a; color: #fff; border: 1px solid #3f3f46; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; transition: 0.15s; }
+    button:hover { background: #3f3f46; }
+    button.primary { background: #6366f1; border-color: #818cf8; }
+    button.primary:hover { background: #4f46e5; }
+    .meta { font-size: 12px; color: #a1a1aa; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 style="margin:0">Convertidor de Archivos</h1>
+      <p style="margin:4px 0 0;color:#a1a1aa">Utilidad rápida multi-formato offline</p>
+    </div>
+    <span class="badge">v1.1 · Mejorada</span>
+  </div>
+  <textarea id="input" placeholder="Pega texto, JSON o Base64 aquí..."></textarea>
+  <div class="btns">
+    <button class="primary" onclick="formatJson()">Formatear JSON</button>
+    <button onclick="toB64()">Texto → Base64</button>
+    <button onclick="fromB64()">Base64 → Texto</button>
+    <button onclick="toSlug()">Crear Slug</button>
+    <button onclick="copyOut()">Copiar resultado</button>
+  </div>
+  <textarea id="output" placeholder="Resultado..." readonly></textarea>
+  <div class="meta">
+    <span id="stats">0 caracteres · 0 palabras</span>
+    <span id="status"></span>
+  </div>
+  <script>
+    const inp = document.getElementById('input');
+    const out = document.getElementById('output');
+    const stats = document.getElementById('stats');
+    const status = document.getElementById('status');
+    function updateStats(text) {
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      stats.textContent = `${text.length} caracteres · ${words} palabras`;
+    }
+    inp.addEventListener('input', () => updateStats(inp.value));
+    function formatJson() {
+      try { out.value = JSON.stringify(JSON.parse(inp.value), null, 2); status.textContent = 'JSON válido'; }
+      catch(e) { out.value = 'Error JSON: ' + e.message; status.textContent = 'Error'; }
+    }
+    function toB64() { try { out.value = btoa(unescape(encodeURIComponent(inp.value))); status.textContent = 'Codificado'; } catch(e) { out.value = e.message; } }
+    function fromB64() { try { out.value = decodeURIComponent(escape(atob(inp.value))); status.textContent = 'Decodificado'; } catch(e) { out.value = 'Base64 inválido'; } }
+    function toSlug() {
+      out.value = inp.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      status.textContent = 'Slug generado';
+    }
+    async function copyOut() {
+      if (!out.value) return;
+      await navigator.clipboard.writeText(out.value);
+      status.textContent = '¡Copiado al portapapeles!';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super JS Bros - Level 1-1</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            --bg-color: #5c94fc; /* NES Sky Blue */
+            --touch-btn: rgba(255, 255, 255, 0.3);
+            --touch-btn-active: rgba(255, 255, 255, 0.6);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            font-family: 'Press Start 2P', cursive;
+            touch-action: none; /* Previene zoom y scroll nativo */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 800px;
+            max-height: 600px;
+            background: var(--bg-color);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated; /* Crucial para pixel art nítido */
+        }
+
+        /* --- UI Overlay --- */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 10;
+        }
+
+        h1 { font-size: 20px; color: #ff3333; text-shadow: 2px 2px #fff; margin-bottom: 20px; text-align: center; }
+        p { font-size: 10px; line-height: 1.5; text-align: center; color: #ccc; margin-bottom: 30px; }
+        
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        button#start-btn {
+            background: #ff0000;
+            border: 4px solid #fff;
+            color: white;
+            padding: 15px 20px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        /* --- Touch Controls --- */
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            pointer-events: none; /* Permite ver el juego a través */
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 5;
+        }
+
+        .d-pad, .action-btns {
+            pointer-events: auto; /* Habilita toque en botones */
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            width: 60px;
+            height: 60px;
+            background: var(--touch-btn);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .btn:active, .btn.active {
+            background: var(--touch-btn-active);
+            transform: scale(0.95);
+        }
+
+        .d-pad .btn { border-radius: 10px; } /* Cuadrados redondeados para D-pad */
+
+        /* Ocultar controles en PC si se desea, aquí los dejamos para pruebas */
+        @media (min-width: 1024px) {
+            #controls { opacity: 0.5; } 
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="start-screen">
+        <h1>SUPER JS BROS</h1>
+        <p>TAP TO START / TOCAR PARA INICIAR</p>
+        <button id="start-btn" class="blink">INSERT COIN</button>
+        <p style="margin-top: 20px; font-size: 8px;">MUSIC ENGINE INCLUDED</p>
+    </div>
+
+    <div id="controls">
+        <div class="d-pad">
+            <div class="btn" id="btn-left">←</div>
+            <div class="btn" id="btn-right">→</div>
+        </div>
+        <div class="action-btns">
+            <div class="btn" id="btn-b" style="background:#ffcc0044;">B</div>
+            <div class="btn" id="btn-a" style="background:#ff000044;">A</div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ==========================================
+ * PARTE 1: MOTOR DE AUDIO (Del código anterior)
+ * ==========================================
+ */
+const AudioEngine = {
+    ctx: null,
+    isPlaying: false,
+    schedulerID: null,
+    nextNoteTime: 0.0,
+    current16thNote: 0,
+    tempo: 100, // Tempo original más lento, subimos a 180 para acción rápida
+    noiseBuffer: null,
+    
+    // Notas
+    NOTE_MAP: {
+        'G2': 98.00, 'g2': 103.83, 'A2': 110.00, 'a2': 116.54, 'B2': 123.47,
+        'C3': 130.81, 'd3': 138.59, 'D3': 146.83, 'e3': 155.56, 'E3': 164.81, 'F3': 174.61, 'f3': 185.00, 'G3': 196.00, 'g3': 207.65, 'A3': 220.00, 'a3': 233.08, 'B3': 246.94,
+        'C4': 261.63, 'd4': 277.18, 'D4': 293.66, 'e4': 311.13, 'E4': 329.63, 'F4': 349.23, 'f4': 369.99, 'G4': 392.00, 'g4': 415.30, 'A4': 440.00, 'a4': 466.16, 'B4': 493.88,
+        'C5': 523.25, 'd5': 554.37, 'D5': 587.33, 'e5': 622.25, 'E5': 659.25, 'F5': 698.46, 'f5': 739.99, 'G5': 783.99, 'g5': 830.61, 'A5': 880.00, 'a5': 932.33, 'B5': 987.77,
+        'C6': 1046.50
+    },
+
+    // Datos (Simplificados para ahorrar espacio, usando el tema principal)
+    MELODY: [
+        'E5','E5',null,'E5',null,'C5','E5',null,'G5',null,null,null,'G4',null,null,null,
+        'C5',null,null,'G4',null,null,'E4',null,null,'A4',null,'B4',null,'a4','A4',null,
+        'G4','E5','G5','A5',null,'F5','G5',null,'E5',null,'C5','D5','B4',null,null,null
+    ],
+    BASS: [
+        'D3','D3',null,'D3',null,'D3','D3',null,'G3',null,null,null,'G2',null,null,null,
+        'G3',null,'C3',null,'G2','C3',null,'G2','C3',null,'C3',null,'G2','C3',null,'G2',
+        'F3',null,'F3',null,'C3','F3',null,'C3','F3',null,'F3',null,'C3','F3',null,'C3'
+    ],
+    
+    init: function() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        // Buffer ruido
+        const bSize = this.ctx.sampleRate;
+        this.noiseBuffer = this.ctx.createBuffer(1, bSize, this.ctx.sampleRate);
+        const data = this.noiseBuffer.getChannelData(0);
+        for(let i=0; i<bSize; i++) data[i] = Math.random()*2-1;
+    },
+
+    playTone: function(freq, type, time, dur, vol) {
+        if(!freq) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.01, time+dur);
+        osc.start(time);
+        osc.stop(time+dur+0.1);
+    },
+
+    schedule: function() {
+        const secPerBeat = 60.0 / this.tempo;
+        const noteTime = secPerBeat / 4; // semicorchea
+
+        while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+            let i = this.current16thNote % this.MELODY.length;
+            
+            // Melodía
+            if(this.MELODY[i]) this.playTone(this.NOTE_MAP[this.MELODY[i]], 'square', this.nextNoteTime, 0.1, 0.1);
+            // Bajo
+            if(this.BASS[i]) this.playTone(this.NOTE_MAP[this.BASS[i]], 'triangle', this.nextNoteTime, 0.15, 0.15);
+            
+            this.nextNoteTime += noteTime;
+            this.current16thNote++;
+        }
+        if(this.isPlaying) {
+            this.schedulerID = setTimeout(() => this.schedule(), 25);
+        }
+    },
+
+    playJump: function() {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.playTone(400, 'square', t, 0.1, 0.1);
+        setTimeout(() => this.playTone(600, 'square', this.ctx.currentTime, 0.2, 0.1), 50);
+    },
+
+    playStomp: function() {
+        if(!this.ctx) return;
+        this.playTone(150, 'sawtooth', this.ctx.currentTime, 0.1, 0.2);
+    },
+
+    start: function() {
+        if(!this.ctx) this.init();
+        if(this.ctx.state === 'suspended') this.ctx.resume();
+        this.isPlaying = true;
+        this.current16thNote = 0;
+        this.nextNoteTime = this.ctx.currentTime + 0.1;
+        this.schedule();
+    },
+
+    stop: function() {
+        this.isPlaying = false;
+        clearTimeout(this.schedulerID);
+    }
+};
+
+/**
+ * ==========================================
+ * PARTE 2: MOTOR DE JUEGO
+ * ==========================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Configuración
+const TILE_SIZE = 32;
+const GRAVITY = 0.5;
+const FRICTION = 0.8;
+const MOVE_SPEED = 0.5;
+const JUMP_FORCE = -9.5;
+const MAX_SPEED = 4.5;
+
+let cameraX = 0;
+let keys = { left: false, right: false, jump: false, run: false };
+let frameCount = 0;
+let gameState = 'START'; // START, PLAYING, GAMEOVER
+
+// Mapa de niveles (Simulado con código)
+let levelWidth = 0;
+let platforms = [];
+let decorations = []; // Nubes, arbustos
+let enemies = [];
+let particles = [];
+
+// Entidad Base
+class Entity {
+    constructor(x, y, w, h, color) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.vx = 0;
+        this.vy = 0;
+        this.color = color;
+        this.dead = false;
+    }
+    
+    draw(ctx, camX) {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x - camX, this.y, this.w, this.h);
+    }
+}
+
+// Jugador (Mario)
+class Player extends Entity {
+    constructor(x, y) {
+        super(x, y, 28, 28, '#ff0000');
+        this.grounded = false;
+        this.facingRight = true;
+        this.state = 'idle'; // idle, run, jump
+    }
+
+    update() {
+        // Movimiento Horizontal
+        if (keys.left) {
+            this.vx -= MOVE_SPEED;
+            this.facingRight = false;
+        }
+        if (keys.right) {
+            this.vx += MOVE_SPEED;
+            this.facingRight = true;
+        }
+
+        // Fricción y Límites
+        this.vx *= FRICTION;
+        if (this.vx > MAX_SPEED) this.vx = MAX_SPEED;
+        if (this.vx < -MAX_SPEED) this.vx = -MAX_SPEED;
+        if (Math.abs(this.vx) < 0.1) this.vx = 0;
+
+        // Gravedad
+        this.vy += GRAVITY;
+
+        // Salto
+        if (keys.jump && this.grounded) {
+            this.vy = JUMP_FORCE;
+            this.grounded = false;
+            AudioEngine.playJump();
+        }
+
+        // Aplicar X y Colisión
+        this.x += this.vx;
+        this.checkCollision(true);
+
+        // Aplicar Y y Colisión
+        this.y += this.vy;
+        this.grounded = false;
+        this.checkCollision(false);
+
+        // Caída al vacío
+        if (this.y > canvas.height) {
+            resetGame();
+        }
+    }
+
+    checkCollision(isX) {
+        for (let p of platforms) {
+            if (this.x < p.x + p.w && this.x + this.w > p.x &&
+                this.y < p.y + p.h && this.y + this.h > p.y) {
+                
+                if (isX) {
+                    if (this.vx > 0) this.x = p.x - this.w;
+                    else if (this.vx < 0) this.x = p.x + p.w;
+                    this.vx = 0;
+                } else {
+                    if (this.vy > 0) { // Cayendo
+                        this.y = p.y - this.h;
+                        this.grounded = true;
+                        this.vy = 0;
+                    } else if (this.vy < 0) { // Saltando hacia bloque
+                        this.y = p.y + p.h;
+                        this.vy = 0;
+                        // Lógica para romper bloque o sacar item podría ir aquí
+                    }
+                }
+            }
+        }
+    }
+
+    draw(ctx, camX) {
+        // Dibujo Procedural de Mario (Pixel Art simple)
+        const x = Math.floor(this.x - camX);
+        const y = Math.floor(this.y);
+        
+        // Colores
+        const skin = '#ffcc99';
+        const clothes = '#ff0000'; // Rojo
+        const overalls = '#0000ff'; // Azul
+
+        // Cuerpo simple
+        ctx.fillStyle = clothes; // Gorra y camisa
+        ctx.fillRect(x, y, 28, 14); 
+        ctx.fillStyle = overalls; // Pantalones
+        ctx.fillRect(x+4, y+14, 20, 14);
+        ctx.fillStyle = skin; // Cara
+        ctx.fillRect(this.facingRight ? x+14 : x+4, y+4, 10, 8);
+        
+        // Botones
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(x+8, y+18, 4, 4);
+        ctx.fillRect(x+16, y+18, 4, 4);
+    }
+}
+
+// Goomba
+class Goomba extends Entity {
+    constructor(x, y) {
+        super(x, y, 30, 30, '#8B4513');
+        this.vx = -1; // Comienza moviéndose a la izquierda
+        this.squashed = false;
+        this.squashTime = 0;
+    }
+
+    update() {
+        if (this.dead) return;
+
+        if (this.squashed) {
+            this.squashTime++;
+            if (this.squashTime > 20) this.dead = true;
+            return;
+        }
+
+        // Solo moverse si está cerca de la cámara
+        if (this.x - cameraX > 900 || this.x - cameraX < -100) return;
+
+        this.vy += GRAVITY;
+        this.x += this.vx;
+        
+        // Colisión Horizontal con plataformas
+        let wallHit = false;
+        for (let p of platforms) {
+            if (this.x < p.x + p.w && this.x + this.w > p.x &&
+                this.y < p.y + p.h && this.y + this.h > p.y) {
+                
+                if (this.vx > 0) this.x = p.x - this.w;
+                else if (this.vx < 0) this.x = p.x + p.w;
+                
+                this.vx *= -1; // Girar
+                wallHit = true;
+            }
+        }
+
+        this.y += this.vy;
+        let groundHit = false;
+        for (let p of platforms) {
+            if (this.x < p.x + p.w && this.x + this.w > p.x &&
+                this.y < p.y + p.h && this.y + this.h > p.y) {
+                
+                if (this.vy > 0) {
+                    this.y = p.y - this.h;
+                    this.vy = 0;
+                    groundHit = true;
+                }
+            }
+        }
+    }
+
+    draw(ctx, camX) {
+        if (this.dead) return;
+        
+        const x = Math.floor(this.x - camX);
+        const y = Math.floor(this.y);
+
+        if (this.squashed) {
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x, y + 15, 30, 15);
+        } else {
+            // Cuerpo
+            ctx.fillStyle = '#8B4513'; // Marrón
+            ctx.beginPath();
+            ctx.moveTo(x + 5, y + 30);
+            ctx.lineTo(x + 5, y + 10);
+            ctx.quadraticCurveTo(x + 15, y, x + 25, y + 10);
+            ctx.lineTo(x + 25, y + 30);
+            ctx.fill();
+            
+            // Ojos
+            ctx.fillStyle = 'white';
+            ctx.fillRect(x + 7, y + 8, 6, 8);
+            ctx.fillRect(x + 17, y + 8, 6, 8);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(x + 9, y + 10, 2, 4);
+            ctx.fillRect(x + 19, y + 10, 2, 4);
+            
+            // Pies (animación simple)
+            ctx.fillStyle = 'black';
+            if (Math.floor(frameCount / 10) % 2 === 0) {
+                ctx.fillRect(x, y + 25, 10, 5);
+                ctx.fillRect(x + 20, y + 25, 10, 5);
+            } else {
+                ctx.fillRect(x + 2, y + 25, 10, 5);
+                ctx.fillRect(x + 18, y + 25, 10, 5);
+            }
+        }
+    }
+}
+
+// Bloque/Plataforma
+class Platform extends Entity {
+    constructor(x, y, w, h, type) {
+        // type: 0=floor, 1=brick, 2=question, 3=pipe
+        let c = '#c84c0c'; // Suelo
+        if (type === 1) c = '#b13425'; // Ladrillo
+        if (type === 2) c = '#fbcc05'; // Pregunta
+        if (type === 3) c = '#22b14c'; // Tubo
+        super(x, y, w, h, c);
+        this.type = type;
+    }
+
+    draw(ctx, camX) {
+        // Optimización: No dibujar si está fuera de pantalla
+        if (this.x - camX > canvas.width || this.x - camX + this.w < 0) return;
+
+        const x = Math.floor(this.x - camX);
+        const y = Math.floor(this.y);
+
+        ctx.fillStyle = this.color;
+        ctx.fillRect(x, y, this.w, this.h);
+        
+        // Detalles según tipo
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, this.w, this.h);
+
+        if (this.type === 2) { // ? Block
+            ctx.fillStyle = '#000';
+            ctx.font = '20px monospace';
+            ctx.fillText('?', x + 8, y + 24);
+            // Puntos en las esquinas
+            ctx.fillStyle = '#d99058';
+            ctx.fillRect(x,y,4,4); ctx.fillRect(x+28,y,4,4);
+            ctx.fillRect(x,y+28,4,4); ctx.fillRect(x+28,y+28,4,4);
+        } else if (this.type === 1) { // Ladrillo
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x, y+8, 32, 2);
+            ctx.fillRect(x+16, y, 2, 8);
+            ctx.fillRect(x+8, y+8, 2, 8);
+            ctx.fillRect(x+24, y+8, 2, 8);
+        } else if (this.type === 3) { // Tubería
+            ctx.fillStyle = '#008000'; // Borde oscuro
+            ctx.fillRect(x + 4, y, 2, this.h);
+            ctx.fillStyle = '#85e085'; // Brillo
+            ctx.fillRect(x + 10, y, 4, this.h);
+            // Tapa tubería
+            if (this.w > 40) { // Es la cabeza del tubo
+               ctx.fillStyle = '#000';
+               ctx.fillRect(x, y+30, this.w, 2);
+            }
+        }
+    }
+}
+
+// Variables globales del juego
+let player;
+
+function initLevel() {
+    platforms = [];
+    enemies = [];
+    
+    // Generación procedural básica del 1-1
+    let cx = 0;
+    
+    function addFloor(count) {
+        platforms.push(new Platform(cx, canvas.height - 40, count * TILE_SIZE, 40, 0));
+        cx += count * TILE_SIZE;
+    }
+    
+    function addGap(count) {
+        cx += count * TILE_SIZE;
+    }
+
+    function addPipe(heightIndices) {
+        const h = heightIndices * TILE_SIZE;
+        const y = canvas.height - 40 - h;
+        // Tapa
+        platforms.push(new Platform(cx, y, 64, 32, 3)); 
+        // Cuerpo
+        platforms.push(new Platform(cx + 2, y + 32, 60, h, 3));
+    }
+    
+    function addQBlock(xOffset, yOffset) {
+        platforms.push(new Platform(cx + xOffset * TILE_SIZE, canvas.height - 40 - yOffset * TILE_SIZE, TILE_SIZE, TILE_SIZE, 2));
+    }
+
+    function addBricks(xOffset, yOffset, count) {
+        for(let i=0; i<count; i++) {
+            platforms.push(new Platform(cx + (xOffset+i) * TILE_SIZE, canvas.height - 40 - yOffset * TILE_SIZE, TILE_SIZE, TILE_SIZE, 1));
+        }
+    }
+
+    function addGoomba(xOffset) {
+        enemies.push(new Goomba(cx + xOffset * TILE_SIZE, canvas.height - 100));
+    }
+
+    // --- DISEÑO NIVEL 1-1 SIMPLIFICADO ---
+    
+    // Inicio
+    addFloor(20);
+    addQBlock(10, 4); // Bloque ? inicial
+    addBricks(13, 4, 3);
+    addGoomba(15);
+    addPipe(2); cx += 100;
+    
+    addFloor(15);
+    addPipe(3); cx += 100;
+    addGoomba(5);
+    addPipe(4); cx += 100;
+    addGoomba(8);
+    
+    addFloor(15); // Antes del abismo
+    addGap(3);    // Abismo
+    
+    addFloor(10);
+    addQBlock(3, 4);
+    addBricks(4, 8, 5); // Estructura alta
+    addGoomba(5);
+    
+    addFloor(30); // Recta final
+    // Escalera final
+    for(let i=1; i<=8; i++) {
+        platforms.push(new Platform(cx + i*32, canvas.height - 40 - i*32, 32, i*32, 1));
+    }
+    cx += 12 * 32;
+    addFloor(20); // Flag area
+    
+    // Pared final invisible
+    platforms.push(new Platform(cx, 0, 10, canvas.height, 0));
+    levelWidth = cx;
+
+    // Inicializar jugador
+    player = new Player(100, canvas.height - 150);
+    cameraX = 0;
+}
+
+function resetGame() {
+    player.x = 100;
+    player.y = 100;
+    player.vx = 0;
+    player.vy = 0;
+    cameraX = 0;
+    initLevel();
+    // No reiniciamos música para mantener el flujo
+}
+
+function checkEnemyCollisions() {
+    for (let e of enemies) {
+        if (e.dead || e.squashed) continue;
+        
+        // AABB simple
+        if (player.x < e.x + e.w && player.x + player.w > e.x &&
+            player.y < e.y + e.h && player.y + player.h > e.y) {
+            
+            // Comprobar si Mario cae sobre el enemigo
+            const hitFromTop = (player.y + player.h - player.vy) <= e.y + e.h * 0.5;
+            
+            if (hitFromTop) {
+                // Matar enemigo
+                e.squashed = true;
+                player.vy = -5; // Rebote pequeño
+                AudioEngine.playStomp();
+            } else {
+                // Matar Mario
+                resetGame();
+            }
+        }
+    }
+}
+
+function update() {
+    if (gameState !== 'PLAYING') return;
+
+    player.update();
+    
+    // Cámara: Sigue a Mario, pero no retrocede
+    if (player.x > cameraX + canvas.width * 0.4) {
+        cameraX = player.x - canvas.width * 0.4;
+    }
+    // Límite cámara izquierda/derecha
+    if (cameraX < 0) cameraX = 0;
+    if (cameraX > levelWidth - canvas.width) cameraX = levelWidth - canvas.width;
+
+    // Actualizar enemigos visibles
+    for (let e of enemies) {
+        e.update();
+    }
+    
+    checkEnemyCollisions();
+
+    frameCount++;
+}
+
+function draw() {
+    // Fondo Cielo
+    ctx.fillStyle = '#5c94fc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (gameState === 'START') return;
+
+    // Dibujar Plataformas
+    for (let p of platforms) {
+        p.draw(ctx, cameraX);
+    }
+
+    // Dibujar Enemigos
+    for (let e of enemies) {
+        e.draw(ctx, cameraX);
+    }
+
+    // Dibujar Mario
+    player.draw(ctx, cameraX);
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// Inicialización de dimensiones
+function resize() {
+    canvas.width = document.getElementById('game-container').offsetWidth;
+    canvas.height = document.getElementById('game-container').offsetHeight;
+    if(gameState === 'PLAYING') initLevel();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- CONTROL DE ENTRADAS ---
+
+// Teclado
+window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'ArrowUp') keys.jump = true;
+    if (e.code === 'KeyX') keys.run = true;
+});
+
+window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'ArrowRight') keys.right = false;
+    if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'ArrowUp') keys.jump = false;
+    if (e.code === 'KeyX') keys.run = false;
+});
+
+// Touch (Móvil)
+function bindTouch(id, key) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; el.classList.add('active'); }, {passive: false});
+    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); }, {passive: false});
+}
+
+bindTouch('btn-left', 'left');
+bindTouch('btn-right', 'right');
+bindTouch('btn-a', 'jump');
+bindTouch('btn-b', 'run');
+
+// Iniciar Juego
+document.getElementById('start-btn').addEventListener('click', () => {
+    document.getElementById('start-screen').style.display = 'none';
+    AudioEngine.start();
+    initLevel();
+    gameState = 'PLAYING';
+    gameLoop();
+});
+
+// Prevenir menú contextual en móvil
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+</script>
+</body>
+</html>

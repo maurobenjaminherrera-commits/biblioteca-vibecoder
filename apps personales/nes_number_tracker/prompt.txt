@@ -1,0 +1,36 @@
+Actúa como un desarrollador experto en JavaScript y Audio Web API. Tu tarea es crear una herramienta interactiva en un solo archivo HTML llamada "NES Number Tracker".
+
+El objetivo es que el usuario pueda escribir una secuencia de números en un cuadro de texto, y al dar "Play", el navegador interprete esos números como notas musicales con sonido de Nintendo (8-bits).
+
+Requisitos Funcionales:
+
+1.  **El Sistema de Entrada (El Parser):**
+    - Crea un `<textarea>` grande donde el usuario escriba su "partitura".
+    - Implementa la lógica de conversión estricta:
+      - `1` = Do (C4)
+      - `2` = Re (D4)
+      - `3` = Mi (E4)
+      - `4` = Fa (F4)
+      - `5` = Sol (G4)
+      - `6` = La (A4)
+      - `7` = Si (B4)
+      - `8` = Do agudo (C5)
+      - `0` = Silencio/Pausa.
+    - El espacio ` ` o el guion `-` deben alargar la duración de la nota anterior (sustain).
+
+2.  **Motor de Audio (Sonido Mario Bros):**
+    - Usa `OscillatorNode` con `type: 'square'` (onda cuadrada pura).
+    - **Física del Sonido:** Cada vez que el código lea un número, debe disparar un sonido con un ataque inmediato y un decaimiento corto (efecto *staccato* saltarín característico de Mario).
+    - **Reverberación Simulada (Fake Echo):** No uses un nodo de reverberación nativo. Para lograr el efecto auténtico de NES, crea una "copia" de la nota que suene 100ms después con el volumen al 30% y un `duty cycle` o ancho de pulso ligeramente distinto si es posible, o simplemente un volumen menor, para simular el eco en una cueva.
+
+3.  **Control de Velocidad:**
+    - Incluye un `input range` (slider) para controlar los BPM (velocidad de lectura de los números). Que vaya de "Lento" a "Turbo".
+
+4.  **Interfaz Visual:**
+    - Estilo retro: Fondo negro, letra verde o blanca pixelada (fuente 'Courier New' o similar).
+    - Resaltado: Mientras suena la música, resalta visualmente el número que se está reproduciendo actualmente en el cuadro de texto.
+
+5.  **Ejemplo por defecto:**
+    - Al cargar la página, el cuadro de texto debe tener pre-escrita la melodía de Mario (ejemplo aproximado: `3 3 3 0 1 3 0 5 0 0 0 0 1`) para que el usuario entienda cómo funciona inmediatamente.
+
+El código debe ser limpio, sin librerías externas y funcionar al instante.

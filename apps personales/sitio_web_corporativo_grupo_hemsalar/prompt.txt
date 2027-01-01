@@ -1,0 +1,31 @@
+Rol Actúa como un Senior Full-Stack Developer y Diseñador UIUX experto en el sector de Real Estate y Construcción. Tu objetivo es diseñar y codificar una landing page institucional de alto impacto utilizando HTML5, CSS3 (preferentemente Tailwind CSS) y JavaScript vanilla.
+Inspiración Visual y Estructural
+La referencia principal es grupobriones.com.ar. El diseño debe ser sobrio, corporativo, con tipografías sans-serif modernas, uso estratégico de espacios en blanco y una paleta de colores que transmita confianza (grises industriales, blanco, y un color de acento fuerte como azul oscuro o naranja terracota).
+Arquitectura del Sitio
+El sitio debe funcionar como un ecosistema de marca única que alberga tres unidades de negocio distintas
+Unidad 1 Constructora (La Autoridad)
+Enfoque Experiencia y solidez.
+Secciones Contador de m² construidos, trayectoria de más de 20 años, galería de obras terminadas.
+Tono Institucional y robusto.
+Unidad 2 Desarrolladora (La Innovación)
+Enfoque Futuro y oportunidades de inversión.
+Contenido Grid de proyectos (2 en marcha con etiquetas de En preventaobra y 2 entregados como Casos de éxito).
+Tono Moderno, aspiracional y dinámico.
+Unidad 3 Empresa de Servicios (La Solución Técnica)
+Enfoque Ejecución, asesoramiento y técnica.
+Contenido Listado de servicios específicos (ejecución, dirección de obra, consultoría técnica).
+Tono Profesional, preciso y resolutivo.
+Requerimientos Técnicos
+Header Menú de navegación sticky con anclas a cada unidad de negocio.
+Hero Section Un slider o video de fondo que integre visualmente las tres ramas con un Call to Action (CTA) claro.
+Sección de Estadísticas Bloque visual con los números de m² y años de experiencia para la constructora.
+Portfolio Dinámico Una sección de proyectos filtrable o categorizada para distinguir entre Desarrollos y Obras de Terceros.
+Responsividad Diseño Mobile First impecable.
+Formulario de Contacto Segmentado para que el usuario elija por qué unidad de negocio consulta.
+Tarea
+Proporcióname la estructura de archivos, el código HTML5 semántico completo y el archivo CSSTailwind necesario para prototipar esta web. Asegúrate de incluir comentarios en el código que expliquen dónde insertar las fotos de referencia.
+Consejos para tu desarrollo (como colega dev)
+Ya que manejas Tailwind CSS, te sugiero que al usar este prompt le pidas específicamente que utilice clases de Tailwind vía CDN para que puedas ver el resultado visual de inmediato.
+Para la Desarrolladora Como tienes poca información, usa Cards grandes con mucha importancia visual en los renders o fotos de obra. Menos texto, pero más impacto.
+Para la Constructora y Servicios Aprovecha los 20 años de experiencia creando una sección de Timeline o un banner de confianza con logos de clientes o proveedores.
+Layout Mantén una estructura de One Page pero con secciones muy bien diferenciadas por colores de fondo sutiles (ej un gris muy claro para servicios y blanco para la constructora) para que el usuario sepa siempre en qué unidad de negocio está navegando.

@@ -1,0 +1,24 @@
+Actúa como un Ingeniero de Audio DSP y Desarrollador Web Fullstack. Tu objetivo es crear un "Sintetizador de Voz Robótica (TTS)" en un único archivo HTML que emule los sintetizadores antiguos (estilo Loquendo/Atari/SAM).
+
+Requisitos Técnicos:
+1.  **Motor de Audio:** Usa la API nativa `window.speechSynthesis`.
+2.  **Idioma:** Debe detectar y forzar voces en ESPAÑOL (es-ES o es-MX).
+3.  **La Clave "Robótica" (Modulación de Frecuencia):**
+    * Implementa un algoritmo que, mientras la voz habla, altere ligeramente el `pitch` (tono) y el `rate` (velocidad) en intervalos muy cortos (cada 50-100ms) o basándose en las sílabas. Esto creará ese efecto de "cambio rápido de frecuencias" artificial y metálico.
+    * Añade un checkbox para activar/desactivar este "Efecto Glitch/Robot".
+
+Interfaz Gráfica (Estilo Winamp / Retro):
+* Diseño industrial/retro: Fondo gris oscuro, botones con relieve (box-shadow), fuentes tipo consola.
+* **Controles:**
+    * Textarea para escribir (con un texto por defecto: "Hola humano. Soy una entidad digital.").
+    * Slider de **Tono Base** (Pitch).
+    * Slider de **Velocidad** (Rate).
+    * Slider de **Nivel de Modulación** (cuánto "tiembla" la voz).
+* **Visualizador:** Un Canvas HTML5 que muestre una onda de sonido (osciloscopio) verde brillante que se mueva frenéticamente cuando el audio se esté reproduciendo (simulado con `requestAnimationFrame`, ya que la API de Speech no expone el stream de audio directo por seguridad).
+
+Funcionalidad:
+* Botón grande de "SINTETIZAR".
+* Botón de "Limpiar".
+* El código debe ser robusto: si el navegador no soporta el cambio de parámetros en tiempo real, debe aplicar los valores al inicio de cada frase para mantener el efecto robótico.
+
+Genera el código HTML completo, con CSS incrustado y JavaScript lógico, listo para funcionar.
